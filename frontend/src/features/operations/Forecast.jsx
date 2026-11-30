@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import DonorBenchmark from './DonorBenchmark';
 import DemandChart from './DemandChart';
 import { BLOOD_GROUPS, count, dateLabel } from '../../shared/format';
 import { DataTable, Empty, Panel } from '../../shared/ui';
@@ -20,7 +21,7 @@ export default function Forecast({ data }) {
     };
   }, [bankId, data.forecasts, group]);
 
-  return <Panel title="Projected units per day" description={forecast.methods ? `Forecast methods: ${forecast.methods}` : 'Forecasts use recent usage history.'}
+  return <><Panel title="Projected units per day" description={forecast.methods ? `Forecast methods: ${forecast.methods}` : 'Forecasts use recent usage history.'}
     actions={<div className="filter-row">
       <label className="field field-compact"><span>Facility</span><select value={bankId} onChange={(event) => setBankId(event.target.value)}>
         <option value="">All facilities</option>{data.blood_banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
@@ -38,5 +39,5 @@ export default function Forecast({ data }) {
         ]} />
       </details>
     </> : <Empty title="No forecast for this selection">Try a different facility or blood group.</Empty>}
-  </Panel>;
+  </Panel><DonorBenchmark /></>;
 }

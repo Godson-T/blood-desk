@@ -117,13 +117,13 @@
 }
 
 .shell { display:block; }
-.topbar { background:#12372f; color:#fff; border:0; min-height:70px; padding-inline:max(4vw,calc((100% - 1400px)/2)); }
-.topbar-title { color:#d2e7df; }
-.workspace-name { border-left:1px solid #5d7b74; padding-left:18px; margin-left:8px; }
+.topbar { background:var(--mast); color:#fff; border:0; min-height:70px; padding-inline:max(4vw,calc((100% - 1400px)/2)); }
+.topbar-title { color:var(--mast-ink); }
+.workspace-name { border-left:1px solid var(--mast-line); padding-left:18px; margin-left:8px; }
 .session-user { display:flex; align-items:center; gap:8px; font-size:.85rem; margin-right:12px; }
 .session-user .avatar { color:#fff; border-color:#77988c; }
-.topbar .button,.topbar .icon-button { color:#fff; border-color:#69887e; background:transparent; }
-.topbar .button:hover:not(:disabled),.topbar .icon-button:hover:not(:disabled) { background:#31564b; }
+.topbar .button,.topbar .icon-button { color:#fff; border-color:var(--mast-line); background:transparent; }
+.topbar .button:hover:not(:disabled),.topbar .icon-button:hover:not(:disabled) { background:var(--mast-line); }
 .workspace-tabs { padding-inline:max(4vw,calc((100% - 1400px)/2)); background:var(--surface); border-bottom:1px solid var(--border); }
 .workspace-tabs .navigation,.workspace-tabs .nav-section { display:flex; align-items:stretch; gap:3px; flex-wrap:wrap; }
 .workspace-tabs .nav-section p { display:none; }
@@ -136,4 +136,16 @@
 .shell h1 { font-size:clamp(2rem,3vw,3.1rem); font-weight:660; }
 @media(max-width:900px){ .workspace-tabs,.workspace-name,.session-user { display:none; } .topbar { padding-inline:14px; min-height:58px; } .main-content { padding-block-start:16px; } }
 @media(max-width:400px){ .topbar .brand { gap:5px; font-size:.9rem; } .topbar .brand img { width:32px; height:32px; } }
+
+
+@media(min-width:1100px){
+  .shell-main { display:grid; grid-template-columns:212px minmax(0,1fr); grid-template-rows:auto 1fr; min-height:100vh; }
+  .topbar { grid-column:1/-1; }
+  .workspace-tabs { padding:24px 12px; border-right:1px solid var(--border); }
+  .workspace-tabs .navigation,.workspace-tabs .nav-section { display:grid; gap:4px; }
+  .workspace-tabs .navigation { gap:22px; }
+  .workspace-tabs .nav-section p { display:block; color:var(--muted); margin-bottom:5px; }
+  .workspace-tabs .nav-section a { border-bottom:0; border-left:3px solid transparent; border-radius:5px; }
+  .main-content { align-self:start; min-width:0; padding-inline:clamp(20px,2.6vw,48px); }
+}
 

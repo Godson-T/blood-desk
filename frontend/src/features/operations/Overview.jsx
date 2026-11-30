@@ -1,3 +1,4 @@
+import ExpiryWatch from './ExpiryWatch';
 import { ArrowDownRight, ArrowLeftRight, ArrowRight, Hourglass, Package, RefreshCw } from 'lucide-react';
 import { count, updateLabel } from '../../shared/format';
 import { BloodGroup, Empty, PageHeading, Panel } from '../../shared/ui';
@@ -93,6 +94,7 @@ export default function Overview({ data, dashboard }) {
         <a className="inline-link route-link" href="#redist">Review redistribution <ArrowRight size={16} aria-hidden="true" /></a>
       </Panel>
     </div>
+    <ExpiryWatch alerts={data.expiry_alerts} facilities={data.blood_banks} />
     <Panel title="Inventory by blood group" description="Usable units across the network"
       actions={<a className="inline-link" href="#inventory">View inventory <ArrowRight size={15} aria-hidden="true" /></a>}>
       <StockSnapshot rows={data.inventory_by_group} />

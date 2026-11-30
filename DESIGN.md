@@ -225,3 +225,7 @@ use 5px corners. Circular markers identify endpoints in the transfer queue.
 The implementation lives in `frontend/src/styles/`. Token definitions,
 base rules, layout, shared components, and feature-specific styles are
 kept in separate files.
+
+## Workspace revision — regional demand atlas
+
+Shared surfaces use blue actions, pale blue-gray backgrounds, navy navigation and a soft mint coverage panel. Existing typography and semantic alert colors carry through. Wide workspaces use grouped side navigation, intermediate screens use tabs, and small screens use the navigation drawer. Forecast tiles show a date and numeric demand at every intensity. The regional reference uses historical study counts and identifies its sample uncertainty separately from forecast values.
