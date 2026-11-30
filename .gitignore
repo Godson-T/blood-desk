@@ -24,3 +24,14 @@ npm-debug.log*
 
 # Test
 .nyc_output/
+
+# Local runtime and review artifacts
+__pycache__/
+*.py[cod]
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+.review/
+.impeccable/*
+!.impeccable/design.json

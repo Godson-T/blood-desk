@@ -27,11 +27,11 @@ echo "Seeding database..."
 echo "Starting FastAPI backend on :8000..."
 (cd backend && uvicorn main:app --host 0.0.0.0 --port 8000) &
 BACKEND_PID=$!
+trap 'kill "$BACKEND_PID"' EXIT
 
 # 6. Install frontend dependencies & start
 echo "Installing frontend dependencies..."
-(cd frontend && npm install --silent)
+(cd frontend && npm ci --silent)
 
 echo "Starting React frontend on :3000..."
-trap "kill $BACKEND_PID" EXIT
 (cd frontend && npm start)
