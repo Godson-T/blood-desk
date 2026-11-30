@@ -20,13 +20,13 @@ export const workspaces = {
   bloodbank: {
     name: 'Blood bank workspace',
     sections: [
-      { name: 'Hospital services', links: [{ id: 'requests', label: 'Hospital requests', icon: ClipboardList }] },
-      { name: 'Blood supply', links: [overview, inventory, transfers, alerts] },
+      { name: 'Hospital services', links: [overview, { id: 'requests', label: 'Hospital requests', icon: ClipboardList }] },
+      { name: 'Blood supply', links: [inventory, transfers, alerts] },
     ],
   },
   hospital: {
     name: 'Hospital workspace',
-    sections: [{ name: 'Blood requests', links: [
+    sections: [{ name: 'Blood requests', links: [overview,
       { id: 'new-request', label: 'New request', icon: Plus },
       { id: 'requests', label: 'My requests', icon: ClipboardList },
       { id: 'stock', label: 'Regional stock', icon: Package },
@@ -35,7 +35,7 @@ export const workspaces = {
   donor: {
     name: 'Donor workspace',
     sections: [
-      { name: 'Donation', links: [
+      { name: 'Donation', links: [overview,
         { id: 'donate', label: 'Donor profile', icon: HeartHandshake },
         { id: 'centers', label: 'Donation centers', icon: MapPin },
       ] },

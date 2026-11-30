@@ -1,3 +1,4 @@
+import WorkspaceBrief from '../../shared/WorkspaceBrief';
 import { useState } from 'react';
 import { ArrowRight, HeartHandshake, MapPin } from 'lucide-react';
 import { createDonor, getBloodBanks, getMyProfile } from '../../shared/api';
@@ -61,11 +62,12 @@ function Profile({ resource }) {
 }
 
 function Centers() {
+  const [query, setQuery] = useState('');
   const resource = useResource(getBloodBanks, 'Could not load donation centers.');
   return <>
     <PageHeading title="Donation centers" description="Find a nearby facility and contact it to plan a donation." />
     <ResourceState resource={resource}>
-      {resource.data && <Panel title="Center directory"><FacilitiesTable rows={resource.data} kind="centers" /></Panel>}
+      {resource.data && <Panel title="Center directory" actions={<label className="field field-compact">Find a center<input type="search" placeholder="City or center name" value={query} onChange={e => setQuery(e.target.value)} /></label>}><FacilitiesTable rows={resource.data.filter(center => [center.city, center.name].some(value => value?.toLowerCase().includes(query.trim().toLowerCase())))} kind="centers" /></Panel>}
     </ResourceState>
   </>;
 }
@@ -86,6 +88,12 @@ function History({ resource }) {
 
 export default function Donor({ page }) {
   const profile = useResource(getMyProfile, 'Could not load your donor account.', page !== 'centers');
+  if (page === 'dashboard') return <>
+    <PageHeading title="Donor overview" description="Review your registration and plan your next visit." />
+    <ResourceState resource={profile}>{profile.data && <WorkspaceBrief icon={HeartHandshake} title={profile.data.donor?.name || 'Donor registration'}
+      metrics={[['Profile', profile.data.donor ? 'Registered' : 'Incomplete'], ['Blood group', profile.data.donor?.blood_group || 'Unknown'], ['Verified donations', profile.data.donation_count]]}
+      action={profile.data.donor ? 'Find a donation center' : 'Register profile'} href={profile.data.donor ? '#centers' : '#donate'} />}</ResourceState>
+  </>;
   if (page === 'centers') return <Centers />;
   if (page === 'history') return <History resource={profile} />;
   return <Profile resource={profile} />;

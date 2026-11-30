@@ -18,7 +18,8 @@ export function FacilitiesTable({ rows, kind = 'banks' }) {
     columns={[
       { name: 'Location', render: (row) => <strong>{row.name}</strong> },
       { name: 'City', render: (row) => row.city },
-      { name: 'Contact', render: (row) => row.contact || '—' },
+      { name: 'Contact', render: (row) => kind === 'centers' && row.contact && /^[+\d\s()-]+$/.test(row.contact)
+        ? <a href={'tel:' + row.contact.replace(/[^+\d]/g, '')} aria-label={'Call ' + row.name + ' at ' + row.contact}>{row.contact}</a> : row.contact || '—' },
       ...(kind === 'banks' ? [{ name: 'Storage capacity', numeric: true, render: (row) => count(row.capacity) + ' units' }] : []),
     ]} />;
 }

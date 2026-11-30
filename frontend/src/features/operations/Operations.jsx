@@ -1,3 +1,5 @@
+import ExpiryWatch from './ExpiryWatch';
+import WorkspaceBrief from '../../shared/WorkspaceBrief';
 import { lazy, Suspense, useState } from 'react';
 import { ArrowLeftRight, Building2 } from 'lucide-react';
 import Overview from './Overview';
@@ -69,6 +71,24 @@ export default function Operations({ page, user, dashboard }) {
     user={user} onRefresh={dashboard.reload} />;
   const [title, description] = headings[page];
   const data = dashboard.data;
+  if (page === 'dashboard' && user.role === 'bloodbank') {
+    const bank = data?.blood_banks.find(item => item.name.toLowerCase() === user.full_name?.toLowerCase());
+    const pending = data?.blood_requests.filter(item => item.status === 'pending') || [];
+    return <>
+      <PageHeading title="Blood bank overview" description={bank?.name || 'Hospital fulfillment and facility transfers'} />
+      <ResourceState resource={dashboard}>{data && <>
+        <WorkspaceBrief icon={Building2} title="Fulfillment desk" metrics={[
+          ['Network requests pending', pending.length],
+          ['Urgent and pending', pending.filter(item => item.priority === 'urgent').length],
+          ['Outgoing units proposed', bank ? data.redistribution_recs.filter(item => item.from_bank_id === bank.id).reduce((sum,item) => sum + item.recommended_quantity, 0) : 'Unknown'],
+        ]} action="Review hospital requests" href="#requests" />
+        {bank && <Panel title="Outgoing courier manifest" description="Proposed shipments from your facility, ordered by departure.">
+          <TransferTable rows={data.redistribution_recs.filter(row => row.from_bank_id === bank.id).sort((a,b) => a.departure_at.localeCompare(b.departure_at))} /></Panel>}
+        {bank && <ExpiryWatch facilities={[bank]} alerts={data.expiry_alerts} />}
+        {bank && <Panel title="Incoming transfer proposals" description={bank.name}><TransferTable rows={data.redistribution_recs.filter(item => item.to_bank_id === bank.id)} /></Panel>}
+      </>}</ResourceState>
+    </>;
+  }
 
   return <>
     {(page !== 'dashboard' || !data) && <PageHeading title={title} description={description} />}

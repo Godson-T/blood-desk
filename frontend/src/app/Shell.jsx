@@ -20,6 +20,15 @@ function Navigation({ workspace, page, alerts, onNavigate }) {
 export default function Shell({ workspace, page, alerts, user, theme, onTheme, onLogout, children }) {
   const dialog = useRef(null);
   const menu = useRef(null);
+  const content = useRef(null);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = content.current?.animate?.([
+      { opacity: .8, transform: 'translateY(4px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 160, easing: 'ease-out' });
+    return () => animation?.cancel();
+  }, [page]);
   const closeMenu = () => {
     dialog.current.close();
     menu.current.focus();
@@ -61,7 +70,7 @@ export default function Shell({ workspace, page, alerts, user, theme, onTheme, o
         </div>
       </header>
       <div className="workspace-tabs">{nav}</div>
-      <main id="main-content" tabIndex={-1} className="main-content">{children}</main>
+      <main ref={content} id="main-content" tabIndex={-1} className="main-content">{children}</main>
     </div>
   </div>;
 }

@@ -1,3 +1,4 @@
+import WorkspaceBrief from '../../shared/WorkspaceBrief';
 import { useState } from 'react';
 import { ArrowRight, ClipboardList, Package } from 'lucide-react';
 import { createRequest, getRegionalInventory, getRequests } from '../../shared/api';
@@ -8,6 +9,7 @@ import { StockTable } from '../../shared/supply';
 import RequestTable from './RequestTable';
 
 function NewRequest() {
+  const stock = useResource(getRegionalInventory, 'Could not load regional availability.');
   const [group, setGroup] = useState('O+');
   const [quantity, setQuantity] = useState('2');
   const [priority, setPriority] = useState('normal');
@@ -40,6 +42,7 @@ function NewRequest() {
               <input required type="number" min="1" max="50" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
             </label>
           </div>
+          <ResourceState resource={stock}>{stock.data && <p className="notice">Reported regional stock for {group}: <strong>{stock.data.find(row => row.blood_group === group)?.total_quantity ?? 0} units</strong>. Fulfillment depends on stock at the receiving blood bank.</p>}</ResourceState>
           <label className="field"><span>Priority</span>
             <select value={priority} onChange={(event) => setPriority(event.target.value)}>
               <option value="normal">Normal</option><option value="urgent">Urgent</option>
@@ -58,14 +61,24 @@ function NewRequest() {
   </>;
 }
 
-function History() {
+function History({ overview = false }) {
+  const [status, setStatus] = useState('all');
   const resource = useResource(getRequests, 'Could not load hospital requests.');
   return <>
-    <PageHeading title="My requests" description="Track requests submitted by your hospital."
+    <PageHeading title={overview ? "Hospital overview" : "My requests"} description="Track requests submitted by your hospital."
       actions={<a className="button button-primary" href="#new-request">New request<ArrowRight size={16} aria-hidden="true" /></a>} />
     <ResourceState resource={resource}>
-      {resource.data && <Panel title="Request history" description={`${resource.data.length} requests submitted`}>
-        <RequestTable requests={[...resource.data].reverse()} />
+      {overview && resource.data && <WorkspaceBrief icon={ClipboardList} title="Request status"
+        metrics={[
+          ['Awaiting fulfillment', resource.data.filter(r => r.status === 'pending').length],
+          ['Urgent and pending', resource.data.filter(r => r.status === 'pending' && r.priority === 'urgent').length],
+          ['Fulfilled', resource.data.filter(r => r.status === 'fulfilled').length],
+        ]} href="#stock" action="Check regional stock" />}
+      {resource.data && <Panel title="Request history" description={`${resource.data.length} requests submitted`}
+        actions={<label className="field field-compact">Request status<select value={status} onChange={e => setStatus(e.target.value)}>
+          <option value="all">All statuses</option><option value="pending">Pending</option><option value="fulfilled">Fulfilled</option>
+        </select></label>}>
+        <RequestTable requests={resource.data.filter(row => status === 'all' || row.status === status).reverse()} />
       </Panel>}
     </ResourceState>
   </>;
@@ -82,6 +95,7 @@ function RegionalStock() {
 }
 
 export default function Hospital({ page }) {
+  if (page === 'dashboard') return <History overview />;
   if (page === 'requests') return <History />;
   if (page === 'stock') return <RegionalStock />;
   return <NewRequest />;

@@ -1,7 +1,7 @@
 import ExpiryWatch from './ExpiryWatch';
 import { ArrowDownRight, ArrowLeftRight, ArrowRight, Hourglass, Package, RefreshCw } from 'lucide-react';
 import { count, updateLabel } from '../../shared/format';
-import { BloodGroup, Empty, PageHeading, Panel } from '../../shared/ui';
+import { BloodGroup, DataTable, Empty, PageHeading, Panel } from '../../shared/ui';
 import { rankShortages, ShortageTable } from './SupplyTables';
 
 function Metrics({ summary, transferUnits }) {
@@ -55,6 +55,18 @@ export default function Overview({ data, dashboard }) {
       .reduce((sum, row) => sum + row.recommended_quantity, 0);
     return { ...bank, uncovered: Math.max(0, short - proposed) };
   }).sort((a, b) => b.uncovered - a.uncovered);
+  const departures = new Map();
+  transfers.forEach(row => {
+    const key = JSON.stringify([row.courier_code, row.departure_at]);
+    const run = departures.get(key) || { ...row, units: 0, key };
+    run.units += row.recommended_quantity;
+    departures.set(key, run);
+  });
+  const backlog = data.hospitals.map(hospital => {
+    const pending = data.blood_requests.filter(row => row.hospital_id === hospital.id && row.status === 'pending');
+    return { ...hospital, requests: pending.length, urgent: pending.filter(row => row.priority === 'urgent').length,
+      units: pending.reduce((total,row) => total + row.quantity, 0) };
+  }).filter(row => row.requests).sort((a,b) => b.urgent - a.urgent || b.units - a.units);
   const largest = facilities[0]?.uncovered || 1;
   return <>
     <PageHeading title="Operations overview" description="Review projected shortages and see where surplus can help."
@@ -94,6 +106,16 @@ export default function Overview({ data, dashboard }) {
         <a className="inline-link route-link" href="#redist">Review redistribution <ArrowRight size={16} aria-hidden="true" /></a>
       </Panel>
     </div>
+    <Panel title="Courier capacity" description="Proposed load and remaining space on runs included in the transfer plan.">
+      {departures.size ? <DataTable label="Courier capacity" rows={[...departures.values()].sort((a,b) => a.departure_at.localeCompare(b.departure_at))} rowKey={row => row.key}
+        columns={[{name:'Courier',render:row => row.courier_code},{name:'Departure',render:row => updateLabel(row.departure_at)},
+          {name:'Proposed units',numeric:true,render:row => count(row.units)},{name:'Spare units',numeric:true,render:row => count(row.run_capacity-row.units)}]} /> : <Empty title="No proposed courier loads" />}
+    </Panel>
+    <Panel title="Hospital backlog" description="Open requests ranked by urgent request count, then units outstanding.">
+      {backlog.length ? <DataTable label="Hospital backlog" rows={backlog} rowKey={row => row.id} columns={[
+        {name:'Hospital',render:row => row.name},{name:'Pending requests',numeric:true,render:row => row.requests},
+        {name:'Urgent requests',numeric:true,render:row => row.urgent},{name:'Units outstanding',numeric:true,render:row => row.units}]} /> : <Empty title="No pending hospital requests" />}
+    </Panel>
     <ExpiryWatch alerts={data.expiry_alerts} facilities={data.blood_banks} />
     <Panel title="Inventory by blood group" description="Usable units across the network"
       actions={<a className="inline-link" href="#inventory">View inventory <ArrowRight size={15} aria-hidden="true" /></a>}>
