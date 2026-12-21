@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56">
+  <title>The Blood Desk</title>
+  <path fill="#178878" d="M24 1C19 8 3 23 3 34a21 21 0 0 0 42 0C45 23 29 8 24 1Z"/>
+  <path fill="#214963" d="M5 43c9-17 27-3 36-21 4 7 6 14 1 22a21 21 0 0 1-37-1Z"/>
+  <path fill="none" stroke="white" stroke-width="3.5" d="M6 44c9-17 27-3 36-21"/>
+  <circle cx="15" cy="36.2" r="4.6" fill="white"/>
+  <circle cx="33.5" cy="31" r="4.6" fill="white"/>
+</svg>

@@ -1,0 +1,8 @@
+-r requirements-published.txt
+sqlalchemy==2.0.25
+pandas==2.1.4
+numpy==1.26.2
+statsmodels==0.14.1
+scipy>=1.11,<2
+python-jose[cryptography]==3.3.0
+bcrypt==5.0.0

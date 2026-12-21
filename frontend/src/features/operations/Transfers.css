@@ -1,0 +1,27 @@
+.transfer-review {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: min(32rem, 94vw);
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 24px);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-review::backdrop { background: #10283180; }
+.transfer-review form { display: grid; gap: 16px; }
+.transfer-review header, .transfer-timing { display: grid; gap: 4px; }
+.transfer-timing { padding: 12px; background: var(--surface-soft); border-radius: var(--radius-control); }
+.transfer-review footer, .transfer-lots > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.transfer-review footer { justify-content: flex-end; }
+.transfer-lots > div { padding: 8px 0; border-block-end: 1px solid var(--border); }
+.transfer-lots p { color: var(--muted); font-size: .9rem; }
+.transfer-lots .field { width: 6rem; }
+.transfer-review .field { min-width: 0; }

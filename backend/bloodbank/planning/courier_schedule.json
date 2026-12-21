@@ -1,0 +1,110 @@
+[
+  {
+    "code": "R12",
+    "origin": 1,
+    "destination": 2,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R13",
+    "origin": 1,
+    "destination": 3,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R14",
+    "origin": 1,
+    "destination": 4,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R21",
+    "origin": 2,
+    "destination": 1,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R23",
+    "origin": 2,
+    "destination": 3,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R24",
+    "origin": 2,
+    "destination": 4,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R31",
+    "origin": 3,
+    "destination": 1,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R32",
+    "origin": 3,
+    "destination": 2,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R34",
+    "origin": 3,
+    "destination": 4,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R41",
+    "origin": 4,
+    "destination": 1,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R42",
+    "origin": 4,
+    "destination": 2,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  },
+  {
+    "code": "R43",
+    "origin": 4,
+    "destination": 3,
+    "departure": "16:00",
+    "arrival": "08:00",
+    "transit_days": 1,
+    "capacity": 10
+  }
+]

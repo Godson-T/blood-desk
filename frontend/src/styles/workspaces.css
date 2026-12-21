@@ -1,0 +1,203 @@
+.panel-heading > div, .filter-row, .filter-row label { min-width: 0; max-width: 100%; }
+.panel-heading h2, .brief-title h2 { font: 620 1.24rem/1.2 var(--font-display); letter-spacing: -.012em; }
+.network-summary {
+  display: grid;
+  grid-template-columns: minmax(310px,.84fr) minmax(0,1.45fr);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.coverage-brief {
+  padding: 18px 24px;
+  background: var(--brand-soft);
+  border-radius: var(--radius) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+}
+.coverage-brief h2 { color: var(--brand); font: 600 1.05rem var(--font-body); }
+.coverage-number { font: 560 1.5rem/1.1 var(--font-display); margin-block: 4px 12px; }
+.coverage-number strong { font-size: clamp(2.85rem,3.85vw,3.5rem); font-weight: 560; letter-spacing: -.023em; }
+.coverage-brief p { font-size: .96rem; margin-block: 9px 14px; line-height: 1.45; max-width: 36ch; }
+.coverage-track { height: 8px; width: 100%; background: var(--chart); border-radius: 2px; overflow: hidden; }
+.coverage-track span { display: block; height: 100%; background: var(--comparison); border-inline-end: 2px solid var(--surface); }
+.coverage-brief b { color: var(--coverage); }
+.facility-outlook { border: none; }
+.facility-outlook .panel-heading { padding: 16px 21px 4px; }
+.facility-outlook ul { list-style: none; padding: 6px 10px 11px; }
+.facility-outlook button {
+  display: grid; width: 100%; text-align: left;
+  grid-template-columns: minmax(0,1.15fr) minmax(40px,1fr) minmax(4ch,auto) 16px;
+  gap: 13px; min-height: 38px; align-items: center;
+  padding: 6px 11px; border-radius: 4px; font-size: .955rem;
+  border: none; background: transparent;
+}
+.facility-outlook button:hover { background: var(--surface-soft); }
+.facility-outlook button[aria-expanded=true] { background: var(--brand-soft); color: var(--brand); box-shadow: inset 3px 0 var(--brand); }
+.facility-outlook button[aria-expanded=true] svg { transform: rotate(180deg); }
+.facility-outlook button svg { color: var(--muted); }
+.facility-outlook b { text-align: right; font-weight: 620; }
+.bank-bar { display: flex; height: 9px; background: var(--track); }
+.bank-bar i { background: var(--chart); }
+.bank-bar i + i { background: var(--comparison); }
+.bank-bar i + i { box-shadow: -1px 0 var(--surface); }
+.facility-detail dl { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 12px; gap: 10px; font-size: .92rem; background: var(--surface-soft); }
+.facility-detail dt { color: var(--muted); font-size: .85rem; }
+.facility-detail dd { font-weight: 600; }
+.metrics { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-top: 1px solid var(--border); }
+.metrics a { text-align: center; text-decoration: none; color: var(--muted); padding: 11px 8px; font-size: .92rem; }
+.metrics strong { color: var(--ink); margin-right: 4px; font-size: 1rem; }
+.metrics a:hover { color: var(--brand); background: var(--surface-soft); text-decoration: underline; }
+.plot-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 21px; font-size: .79rem; color: var(--muted); }
+.plot-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--chart); }
+.plot-legend span::before { margin-right: 6px; }
+.plot-legend span + span::before { background: var(--comparison); }
+.group-plot { position: relative; height: 157px; margin: 26px 21px 48px 58px; display: flex; }
+.plot-grid { position: absolute; width: 100%; text-indent: -38px; color: var(--muted); font-size: .74rem; line-height: 0; border-top: 1px dashed var(--border); }
+.group-plot button { flex: 1; min-width: 0; display: flex; position: relative; align-items: flex-end; justify-content: center; gap: 5%; border: none; padding: 0; background: transparent; }
+.group-plot button[aria-pressed=true] { background: var(--brand-soft); border-radius: 6px; }
+.group-plot i { width: min(29%,22px); background: var(--chart); border-radius: 5px 5px 0 0; }
+.group-plot i + i { background: var(--comparison); }
+.group-plot b { position: absolute; top: calc(100% + 10px); font-size: .78rem; color: var(--muted); font-weight: 500; }
+@media (max-width: 1060px) and (min-width: 901px), (max-width: 809px) {
+  .network-summary { grid-template-columns: minmax(0,1fr); }
+  .coverage-brief { border-radius: var(--radius) var(--radius) 0 0; }
+  .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 740px) {
+  .coverage-brief { padding: 16px; }
+  .facility-outlook .panel-heading { padding-inline: 14px; }
+  .facility-outlook ul { padding-inline: 6px; }
+  .facility-outlook button { min-height: 46px; grid-template-columns: minmax(0,1fr) auto 16px; gap: 4px; padding: 6px 8px; }
+  .bank-bar { grid-column: 1/-1; grid-row: 2; height: 6px; }
+  .facility-detail dl { display: grid; }
+  .facility-detail dl > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+  .metrics a { font-size: .85rem; padding: 7px 10px; text-align: left; }
+  .group-plot { margin-inline: 43px 10px; }
+  .plot-grid { text-indent: -32px; font-size: .69rem; }
+  .plot-legend { padding-inline: 14px; gap: 5px 12px; font-size: .8rem; }
+  .supply-chart .plot-legend { min-height: 40px; align-content: start; }
+}
+.scope-note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: var(--brand-soft); color: var(--brand); border-radius: var(--radius-control); font-size: .88rem; }
+.shortage-overview { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(312px,1fr); gap: 22px; }
+.shortage-overview :is(th,td):not(:first-child) { padding-inline: 7px; }
+.shortage-overview td:last-child { padding-inline-end: 14px; }
+.shortage-overview .name-cell small { margin-top: 3px; }
+.transfer-preview { display: flex; flex-direction: column; }
+.route-time { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--muted); font-size: .86rem; }
+.route-time b { margin-left: auto; font-size: .88rem; color: var(--coverage); }
+.route-time strong { font-family: ui-monospace, Consolas, monospace; font-size: .96rem; color: var(--ink); }
+.route-list details { font-size: .86rem; color: var(--muted); padding-left: 19px; }
+.route-list summary { color: var(--coverage); font-weight: 600; }
+.route-list details p { margin-top: 4px; }
+.review-link { display: inline-flex; align-items: center; gap: 5px; border: 0; color: var(--brand); background: transparent; padding: 7px 0; font-weight: 620; font-size: .93rem; }
+.review-link:hover { text-decoration: underline; }
+.shortage-detail h2 { font: 610 1.65rem var(--font-display); margin-block: 26px 8px; }
+.shortage-detail h3 { margin-block: 22px 6px; }
+.shortage-detail p { color: var(--muted); font-size: .9rem; }
+.shortage-detail ul { list-style: none; padding: 0; }
+.shortage-detail li { padding-block: 15px; border-bottom: 1px solid var(--border); }
+.expiry-group summary { border-top: 1px solid var(--border); padding: 15px 20px; color: var(--brand); font-size: .9rem; font-weight: 600; }
+.workspace-brief {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 24px;
+  border-block: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.workspace-brief .button { grid-column: 2; grid-row: 1; }
+.workspace-brief dl { grid-column: 1/-1; display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
+.workspace-brief dl div { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border); padding-top: 13px; }
+.workspace-brief dd { overflow-wrap: anywhere; font: 560 2rem var(--font-display); color: var(--brand); letter-spacing: -.03em; }
+.workspace-brief dt svg { color: var(--brand); }
+.workspace-brief dt { display: flex; align-items: center; gap: 12px; font-size: .88rem; color: var(--muted); }
+.atlas-days button:hover { border-color: var(--brand); }
+.atlas-days small { font-variant-numeric: tabular-nums; }
+@media (max-width: 1250px) {
+  .shortage-overview { grid-template-columns: minmax(0,1fr); }
+  .route-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+}
+@media (max-width: 1060px) and (min-width: 901px), (max-width: 809px) {
+  .route-list { grid-template-columns: minmax(0,1fr); gap: 0; }
+}
+@media (max-width: 740px) {
+  .shortage-overview { gap: 14px; }
+  .workspace-brief { grid-template-columns: minmax(0,1fr); padding: 16px; }
+  .workspace-brief .button { grid-area: auto; justify-self: start; white-space: normal; }
+  .workspace-brief dl { grid-template-columns: 1fr; gap: 8px; }
+  .workspace-brief dl div { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
+  .workspace-brief dd { margin: 0; font-size: 1.3rem; }
+  .facility-outlook span { overflow-wrap: anywhere; }
+  .atlas-days { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .atlas-days button { padding: 10px; }
+  .table-scroll table, .table-scroll tbody, .table-scroll td { display: block; }
+
+  .table-scroll thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+
+  .table-scroll tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 14px; gap: 10px; border-top: 1px solid var(--border); }
+
+  .table-scroll tr td, .table-scroll tr td:not(:first-child) { border: 0; padding: 0; text-align: left; white-space: normal; }
+
+  .table-scroll tr td:first-child, .table-scroll tr td[data-label="Action"], .table-scroll tr td[data-label="Courier run"] { grid-column: 1/-1; }
+
+  .table-scroll td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: var(--muted); font-size: .74rem; font-weight: 550; }
+
+  .table-scroll td:first-child::before { display: none; }
+
+  .table-route,.product-label,.table-actions { white-space: normal; flex-wrap: wrap; min-width: 0; }
+
+  .expiry-details { min-width: 0; }
+
+  .review-link { min-height: 40px; }
+
+}
+
+.request-filters { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 21px; }
+.request-filters button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 7px 5px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: .91rem;
+  min-height: 44px;
+}
+.request-filters b { margin-left: 4px; font-weight: 650; }
+.request-filters button:hover { color: var(--brand); background: var(--surface-soft); }
+.request-filters button[aria-pressed=true] { color: var(--brand); border-color: currentColor; }
+.donor-identity {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--brand-soft);
+  gap: 18px 24px;
+  align-items: center;
+  padding: 28px;
+  border-radius: var(--radius);
+}
+.donor-group { font: 560 3.25rem var(--font-display); color: var(--brand); }
+.donation-count svg { color: var(--brand); float: left; margin: 6px 12px 4px 0; }
+.donor-identity h2 { font: 600 1.6rem var(--font-display); }
+.donor-identity p { color: var(--muted); font-size: .9rem; margin: 3px 0; }
+.donation-count { margin-left: auto; color: var(--muted); font-size: .88rem; }
+.donation-count strong { display: block; font: 560 2rem var(--font-display); color: var(--ink); }
+.donor-visits { display: grid; gap: 22px; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); align-items: start; }
+@media (max-width: 1120px) {
+  .donor-visits { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 740px) {
+  .donor-identity { padding: 18px; gap: 14px; }
+  .donor-group { font-size: 1.55rem; min-width: 60px; min-height: 60px; border-radius: 14px; }
+  .donation-count { width: 100%; border-top: 1px solid var(--border); padding-top: 10px; }
+  .donation-count strong { font-size: 1.3rem; display: inline; margin-right: 6px; }
+  .donor-visits { gap: 14px; }
+  .request-filters { display: grid; grid-template-columns: 1fr 1fr; padding: 0 12px; gap: 5px; }
+  .request-filters button { padding: 6px 2px; font-size: .84rem; }
+  .workspace-brief dd { margin-left: 0; }
+}

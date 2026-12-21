@@ -1,0 +1,1 @@
+trip_code,origin_code,destination_code,available_at,scheduled_departure,scheduled_arrival,capacity_unit,shared_capacity,prebooked_capacity,status,actual_departure,actual_arrival,delay_reason_code

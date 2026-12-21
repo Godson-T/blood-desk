@@ -1,0 +1,307 @@
+{
+  "cutoff": "2026-11-30T18:00:00",
+  "usage_rows": 34560,
+  "usage_units": 27510,
+  "models_by_forecast_row": {
+    "Historical daily rate": 1736,
+    "ARIMA(2,1,2)": 448,
+    "Moving average": 504
+  },
+  "forecast_units": 2063.16,
+  "batches": 197,
+  "inventory": 1717,
+  "expiring_in_seven_days": 222,
+  "shortage_pairs": 96,
+  "gap": 675,
+  "unallocated_after_local_use": 214,
+  "scheduled_runs": 156,
+  "default_plan": {
+    "proposals": 55,
+    "units": 155,
+    "runs": 19,
+    "uncovered": 520
+  },
+  "by_facility": {
+    "City Central Blood Bank": {
+      "stock": 760,
+      "gap": 51,
+      "incoming": 1,
+      "outgoing": 123,
+      "residual": 50
+    },
+    "Northside Regional Blood Bank": {
+      "stock": 312,
+      "gap": 275,
+      "incoming": 63,
+      "outgoing": 1,
+      "residual": 212
+    },
+    "East District Blood Center": {
+      "stock": 425,
+      "gap": 55,
+      "incoming": 2,
+      "outgoing": 30,
+      "residual": 53
+    },
+    "West Regional Blood Bank": {
+      "stock": 220,
+      "gap": 294,
+      "incoming": 89,
+      "outgoing": 1,
+      "residual": 205
+    }
+  },
+  "by_group": {
+    "A+": {
+      "stock": 365,
+      "gap": 122,
+      "incoming": 12,
+      "outgoing": 12,
+      "residual": 110
+    },
+    "A-": {
+      "stock": 29,
+      "gap": 23,
+      "incoming": 7,
+      "outgoing": 7,
+      "residual": 16
+    },
+    "AB+": {
+      "stock": 115,
+      "gap": 58,
+      "incoming": 16,
+      "outgoing": 16,
+      "residual": 42
+    },
+    "AB-": {
+      "stock": 4,
+      "gap": 10,
+      "incoming": 0,
+      "outgoing": 0,
+      "residual": 10
+    },
+    "B+": {
+      "stock": 522,
+      "gap": 167,
+      "incoming": 56,
+      "outgoing": 56,
+      "residual": 111
+    },
+    "B-": {
+      "stock": 31,
+      "gap": 39,
+      "incoming": 4,
+      "outgoing": 4,
+      "residual": 35
+    },
+    "O+": {
+      "stock": 612,
+      "gap": 213,
+      "incoming": 59,
+      "outgoing": 59,
+      "residual": 154
+    },
+    "O-": {
+      "stock": 39,
+      "gap": 43,
+      "incoming": 1,
+      "outgoing": 1,
+      "residual": 42
+    }
+  },
+  "by_capacity": {
+    "0": {
+      "proposals": 0,
+      "units": 0,
+      "runs": 0,
+      "uncovered": 675
+    },
+    "1": {
+      "proposals": 68,
+      "units": 68,
+      "runs": 68,
+      "uncovered": 607
+    },
+    "2": {
+      "proposals": 72,
+      "units": 106,
+      "runs": 55,
+      "uncovered": 569
+    },
+    "3": {
+      "proposals": 72,
+      "units": 132,
+      "runs": 47,
+      "uncovered": 543
+    },
+    "4": {
+      "proposals": 72,
+      "units": 155,
+      "runs": 41,
+      "uncovered": 520
+    },
+    "5": {
+      "proposals": 71,
+      "units": 155,
+      "runs": 35,
+      "uncovered": 520
+    },
+    "8": {
+      "proposals": 59,
+      "units": 155,
+      "runs": 23,
+      "uncovered": 520
+    },
+    "10": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "20": {
+      "proposals": 49,
+      "units": 155,
+      "runs": 13,
+      "uncovered": 520
+    }
+  },
+  "without_lane": {
+    "R12": {
+      "proposals": 55,
+      "units": 154,
+      "runs": 19,
+      "uncovered": 521
+    },
+    "R13": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 18,
+      "uncovered": 520
+    },
+    "R14": {
+      "proposals": 50,
+      "units": 152,
+      "runs": 19,
+      "uncovered": 523
+    },
+    "R21": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R23": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R24": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R31": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R32": {
+      "proposals": 54,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R34": {
+      "proposals": 52,
+      "units": 154,
+      "runs": 19,
+      "uncovered": 521
+    },
+    "R41": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R42": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "R43": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    }
+  },
+  "one_day_unlimited": {
+    "proposals": 35,
+    "units": 162,
+    "runs": null,
+    "uncovered": 513
+  },
+  "forecast_timing_ms": {
+    "first": 758.3,
+    "median_of_five_repeats": 175.8
+  },
+  "backtest": {
+    "folds": [
+      {
+        "origin": "2026-10-04",
+        "mae": {
+          "application": 0.4153,
+          "mean_14": 0.4097,
+          "weekday_4": 0.4362
+        }
+      },
+      {
+        "origin": "2026-10-18",
+        "mae": {
+          "application": 0.3762,
+          "mean_14": 0.3793,
+          "weekday_4": 0.415
+        }
+      },
+      {
+        "origin": "2026-11-01",
+        "mae": {
+          "application": 0.423,
+          "mean_14": 0.4161,
+          "weekday_4": 0.4325
+        }
+      },
+      {
+        "origin": "2026-11-15",
+        "mae": {
+          "application": 0.4104,
+          "mean_14": 0.4068,
+          "weekday_4": 0.4159
+        }
+      }
+    ],
+    "observations": 10752,
+    "actual_units": 8415,
+    "metrics": {
+      "application": {
+        "mae": 0.4062,
+        "rmse": 1.0041,
+        "wape_percent": 51.91
+      },
+      "mean_14": {
+        "mae": 0.403,
+        "rmse": 0.9909,
+        "wape_percent": 51.49
+      },
+      "weekday_4": {
+        "mae": 0.4249,
+        "rmse": 1.0434,
+        "wape_percent": 54.29
+      }
+    }
+  }
+}

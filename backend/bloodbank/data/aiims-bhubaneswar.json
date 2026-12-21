@@ -1,0 +1,26 @@
+[
+  {
+    "start": "2023-04-01",
+    "end": "2024-03-31",
+    "donors_screened": 20593,
+    "whole_blood_collected": 14379,
+    "single_donor_platelets_collected": 362,
+    "red_cells_crossmatched": 24891,
+    "components_prepared": 40463,
+    "requisitions_received": 31462,
+    "component_units_issued": 30872,
+    "source": "https://aiimsbhubaneswar.nic.in/wp-content/uploads/2025/06/Annual-Report-23-24-1.pdf#page=256"
+  },
+  {
+    "start": "2024-04-01",
+    "end": "2025-03-31",
+    "donors_screened": 18797,
+    "whole_blood_collected": 14783,
+    "single_donor_platelets_collected": 544,
+    "red_cells_crossmatched": 24788,
+    "components_prepared": 40463,
+    "requisitions_received": 31462,
+    "component_units_issued": 30872,
+    "source": "https://aiimsbhubaneswar.nic.in/wp-content/uploads/2026/01/Annual-Report-24-25-Englishnew-1.pdf#page=256"
+  }
+]

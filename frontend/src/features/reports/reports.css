@@ -1,0 +1,52 @@
+.reports-header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.reports-header > div, .public-reports { max-width: 1440px; margin-inline: auto; }
+.reports-header > div { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--gutter); }
+.public-reports { padding-top: clamp(20px, 3vw, 44px); gap: 26px; }
+.hospital-figures { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.hospital-figures .panel-heading { padding-block: 20px; }
+.hospital-figures .stock-amount .stock-bar { width: clamp(36px, 4vw, 76px); }
+.issue-summary { background: var(--brand-soft); display: flex; align-items: center; gap: 6%; padding: 18px 21px; }
+.issue-summary strong { color: var(--brand); font-size: 2.65rem; letter-spacing: -.04em; line-height: 1.25; }
+.issue-summary p, .issue-years button { font-size: .92rem; color: var(--muted); }
+.issue-years { flex: 1; min-width: 186px; }
+.issue-years button {
+  align-items: center;
+  display: grid;
+  grid-template-columns: 4ch 1fr 7ch;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.issue-years b { font-weight: 600; text-align: right; }
+.issue-years span, .issue-years i { height: 8px; display: block; border-radius: 2px; }
+.issue-years span { background: var(--track); }
+.issue-years i { background: var(--chart); }
+.issue-years button:hover, .issue-years button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
+.issue-years button[aria-pressed="true"] i { background: var(--brand); }
+.report-notes { display: grid; gap: 8px; }
+.report-notes strong { color: var(--ink); }
+.report-links { justify-content: space-between; }
+@media (max-width: 1120px) {
+  .hospital-figures { grid-template-columns: minmax(0,1fr); }
+  .issue-years { max-width: 420px; }
+  .issue-summary { justify-content: space-between; }
+}
+@media (max-width: 550px) {
+  .reports-header .brand { font-size: 1.1rem; gap: 4px; }
+  .reports-header .page-actions { gap: 5px; }
+  .reports-header .button { padding: 4px 9px; }
+  .issue-summary { display: grid; gap: 14px; padding: 14px; }
+  .issue-years button { min-height: 42px; }
+}
+@media print {
+  .reports-header .page-actions { display: none; }
+  .hospital-figures { display: block; }
+  .hospital-figures .panel { break-inside: avoid; margin-bottom: 18px; }
+  .public-reports { display: block; padding: 12px 0; }
+  .public-reports .page-heading { margin-bottom: 16px; }
+  .issue-years button[aria-pressed="true"] { outline: 1px solid; }
+}

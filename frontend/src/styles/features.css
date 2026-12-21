@@ -1,0 +1,69 @@
+.route-list { list-style: none; padding: 0 21px; }
+.route-list li { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.route-stops { display: grid; gap: 7px; position: relative; padding-inline-start: 19px; line-height: 1.25; font-size: .92rem; }
+.route-stops::before { content: ''; position: absolute; width: 1px; background: var(--coverage); top: 7px; bottom: 7px; left: 4px; }
+.route-stops > * { position: relative; }
+.route-stops > *::before { content: ''; position: absolute; left: -18px; top: 0.38em; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--coverage); background: var(--surface); }
+.route-stops > strong::before { background: var(--coverage); }
+.route-link { margin: auto 21px 0; padding: 13px 0 17px; align-self: flex-start; }
+.table-route { display: flex; align-items: center; gap: 7px; line-height: 1.3; min-width: 180px; }
+.table-route svg { flex: 0 0 auto; color: var(--brand); }
+.expiry-details { min-width: 124px; }
+.expiry-details summary, .forecast-data summary { color: var(--brand); font-weight: 640; }
+.expiry-details ul { padding-inline-start: 16px; margin-top: 7px; }
+.expiry-details li { padding-block: 3px; font-size: 0.77rem; }
+.stock-strip { padding: 0 21px 20px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+.stock-strip > div { display: grid; gap: 7px; justify-items: start; }
+.stock-strip strong { font-variant-numeric: tabular-nums; font-size: 0.91rem; }
+.stock-strip small { color: var(--muted); font-weight: 500; font-size: 0.72rem; }
+.stock-bar { width: 100%; height: 4px; background: var(--surface-soft); border-radius: 4px; overflow: hidden; }
+.stock-bar i { display: block; height: 100%; background: var(--brand); }
+.feed-list { list-style: none; padding: 0 21px 15px; }
+.feed-list li { padding: 12px 0; border-top: 1px solid var(--border); }
+.feed-list p { font-size: 0.85rem; color: var(--muted); }
+.forecast-data summary { padding: 13px 21px; border-top: 1px solid var(--border); }
+
+.form-and-aside { display: grid; grid-template-columns: minmax(0, 620px) minmax(225px, 310px); gap: 19px; align-items: start; }
+.guide { padding: 20px; border-radius: var(--radius); background: var(--brand-soft); }
+.guide p { color: var(--muted); margin-top: 8px; margin-bottom: 16px; font-size: 0.88rem; }
+.guide a { display: flex; padding: 9px 0; border-top: 1px solid var(--border); }
+
+@media (max-width: 740px) {
+  .form-and-aside { grid-template-columns: minmax(0, 1fr); }
+  .stock-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 590px) {
+  .stock-strip, .route-list { padding-inline: 14px; }
+  .route-link { margin-inline: 14px; }
+}
+.shortage-detail { color: var(--ink); background: var(--surface); border: 1px solid var(--border); margin: 0 0 0 auto; width: min(100%, 30rem); height: 100dvh; max-height: 100dvh; max-width: 100%; padding: 26px; }
+.shortage-detail::backdrop { background: rgb(12 30 48 / 48%); }
+
+.forecast-atlas { padding:8px clamp(14px,2vw,24px) 22px; }
+.atlas-heading,.sample-reference { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+.atlas-heading { margin-bottom:16px; }
+.atlas-heading strong,.sample-reference strong { display:block; font-size:2rem; line-height:1.25; }
+.atlas-heading small,.atlas-key,.atlas-heading span,.sample-reference p { color:var(--muted); font-size:.85rem; }
+.atlas-key i { display:inline-block; width:42px; height:8px; margin-inline:4px; background:linear-gradient(90deg,var(--surface-soft),color-mix(in srgb,var(--brand) 32%,var(--surface))); }
+.atlas-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.atlas-days button { display:grid; justify-items:start; gap:8px; padding:12px; color:var(--ink); background:color-mix(in srgb,var(--brand) var(--intensity),var(--surface)); border:1px solid var(--border); border-radius:var(--radius-control); }
+.atlas-days button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--ink); }
+.atlas-days span,.atlas-days small { font-size:.75rem; }
+.sample-reference { padding:8px 22px 24px; justify-content:start; gap:clamp(16px,5vw,75px); }
+
+.expiry-watch { list-style:none; padding:0 22px 18px; }
+.expiry-watch li { display:grid; align-items:center; grid-template-columns:minmax(0,1.4fr) minmax(40px,1fr) auto; gap:16px; padding:10px 0; border-top:1px solid var(--border); }
+.expiry-watch small { display:block; color:var(--muted); }
+.expiry-watch progress { width:100%; height:9px; accent-color:var(--brand); }
+
+@media(prefers-reduced-motion:no-preference){ .button,.icon-button,.atlas-days button,.navigation a { transition:background-color 140ms ease-out,border-color 140ms ease-out,box-shadow 140ms ease-out; } }
+
+.stock-amount { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.stock-amount strong { min-width: 4ch; }
+.stock-amount .stock-bar { width: clamp(42px,9vw,146px); height: 7px; background: var(--track); }
+.stock-amount i { background: var(--chart); border-radius: inherit; }
+@media (max-width: 740px) {
+  .stock-amount { flex-direction: row-reverse; gap: 4px; }
+  .stock-amount strong { min-width: 0; }
+  .stock-amount .stock-bar { width: 54px; }
+}
