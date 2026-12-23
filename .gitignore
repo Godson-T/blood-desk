@@ -1,37 +1,62 @@
-# Dependencies
+# Local dependencies and generated files
 node_modules/
 venv/
-.env
-
-# Build output
+.venv/
 build/
 dist/
 coverage/
+.nyc_output/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+*.err
 
-# IDE
+# Editors, design tools and review files
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# OS
 .DS_Store
 Thumbs.db
+/.agents/
+/.impeccable/
+/skills-lock.json
+/.review/
+/.local/
+/tmp/
+/output/
 
-# Logs
-*.log
-npm-debug.log*
-
-# Test
-.nyc_output/
-
-# Local runtime and review artifacts
-__pycache__/
-*.py[cod]
+# Configuration, credentials and local databases
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 *.db
-*.db-journal
-*.db-shm
-*.db-wal
-.review/
-.impeccable/*
-!.impeccable/design.json
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# Keep hospital extracts and generated pilot reviews outside version control.
+pilot-input/
+pilot-output/
+private/
+exports/
+uploads/
+review.html
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.parquet
+*.zip
+!backend/bloodbank/data/gmc-surat-issues.csv
+!docs/templates/sites.csv
+!docs/templates/balances.csv
+!docs/templates/orders.csv
+!docs/templates/runs.csv
+!docs/templates/snapshots.csv
+!docs/templates/transfers.csv
