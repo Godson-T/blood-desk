@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import NetworkScene from './NetworkScene';
 import Brand from '../../app/Brand';
 import { signIn } from '../../shared/api';
 import { errorMessage } from '../../shared/format';
 import { Notice } from '../../shared/ui';
 import { useAuth } from './AuthContext';
 
-const allowDemo = process.env.NODE_ENV === 'development' || process.env.REACT_APP_ENABLE_DEMO_LOGIN === 'true';
+const allowDemo = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname) ||
+  process.env.REACT_APP_ENABLE_DEMO_LOGIN === 'true';
 const demos = allowDemo ? [
   ['Administrator', 'admin', 'admin123'], ['Blood bank', 'bank1', 'bank123'],
   ['Hospital', 'hospital1', 'hospital123'], ['Donor', 'donor1', 'donor123'],
@@ -27,7 +29,7 @@ export default function Login() {
     try {
       login(await signIn(username.trim(), password));
     } catch (failure) {
-      setError(errorMessage(failure, 'Could not reach BloodBank Pro. Try again.'));
+      setError(errorMessage(failure, 'Could not reach The Blood Desk. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -37,15 +39,15 @@ export default function Login() {
     <aside className="login-intro">
       <Brand />
       <div className="login-intro-content">
-        <div className="route-art" aria-hidden="true"><i /><i /><i /><i /></div>
-        <h2>Regional<br />blood supply</h2>
-        <p>Coordinate inventory, review projected shortages, and plan transfers across the regional network.</p>
+        <h2>Regional blood<br />supply network</h2>
+        <p>Track supply, request blood and coordinate transfers across facilities.</p>
+        <NetworkScene />
       </div>
     </aside>
     <div className="login-main">
       <div className="login-form">
         <h1>Sign in</h1>
-        <p>Access your BloodBank Pro workspace.</p>
+        <p>Enter your workspace credentials to continue.</p>
         {error && <Notice tone="danger">{error}</Notice>}
         <form className="form-layout" onSubmit={submit}>
           <label className="field"><span>Username</span>
@@ -65,15 +67,15 @@ export default function Login() {
         </form>
         {demos.length > 0 && <section className="demo-access" aria-labelledby="demo-heading">
           <h2 id="demo-heading">Demo credentials</h2>
-          <p>Select a role to fill in the sign-in form.</p>
-          <table>
-            <thead><tr><th>Role</th><th>Username</th><th>Password</th></tr></thead>
-            <tbody>{demos.map(([label, name, secret]) => <tr key={name}>
-              <th scope="row"><button className="button button-small" disabled={busy} type="button"
-                onClick={() => { setUsername(name); setPassword(secret); setError(''); }}>{label}</button></th>
-              <td><code>{name}</code></td><td><code>{secret}</code></td>
-            </tr>)}</tbody>
-          </table>
+          <p>For the operations dashboard, choose <strong>Administrator</strong> below, then select <strong>Sign in</strong>.</p>
+          <div className="demo-grid">
+            {demos.map(([label, name, secret]) => <button key={name} className="demo-role" disabled={busy} type="button" aria-label={label} aria-describedby={name} aria-pressed={username === name && password === secret}
+                onClick={() => { setUsername(name); setPassword(secret); setError(''); }}>
+              <strong>{label}<ArrowRight size={14} aria-hidden="true" /></strong>
+              <span id={name}><span className="sr-only">Username </span>{name}</span>
+              <span><span className="sr-only">Password </span>{secret}</span>
+            </button>)}
+          </div>
         </section>}
       </div>
     </div>

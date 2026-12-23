@@ -44,9 +44,9 @@ export function AuthProvider({ children }) {
     };
   }, [token, logout]);
 
-  const login = ({ access_token, role, user_id, full_name }) => {
+  const login = ({ access_token, role, user_id, full_name, blood_bank_id, hospital_id, read_only }) => {
     localStorage.setItem(TOKEN_KEY, access_token);
-    setUser({ role, id: user_id, full_name });
+    setUser({ role, id: user_id, full_name, blood_bank_id, hospital_id, read_only });
     setToken(access_token);
   };
 

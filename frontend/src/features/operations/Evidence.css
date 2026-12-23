@@ -1,0 +1,2 @@
+.audit-entry { max-width: min(320px, 58vw); }
+.audit-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; }

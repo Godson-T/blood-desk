@@ -1,18 +1,22 @@
 """
 Pydantic schemas for API request / response validation.
 """
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from .database import read_only as is_read_only
 from typing import List, Optional
 from datetime import date, datetime
 
 
 # ---------- Auth ----------
 class Token(BaseModel):
+    read_only: bool = Field(default_factory=is_read_only)
     access_token: str
     token_type: str
     role: str
     user_id: int
     full_name: str
+    blood_bank_id: Optional[int] = None
+    hospital_id: Optional[int] = None
 
 
 class TokenData(BaseModel):
@@ -20,10 +24,13 @@ class TokenData(BaseModel):
 
 
 class UserOut(BaseModel):
+    read_only: bool = Field(default_factory=is_read_only)
     id: int
     username: str
     role: str
     full_name: str
+    blood_bank_id: Optional[int] = None
+    hospital_id: Optional[int] = None
     model_config = {"from_attributes": True}
 
 
@@ -37,7 +44,7 @@ class BloodBankBase(BaseModel):
     name: str
     city: str
     contact: str = ""
-    capacity: int = 500
+    capacity: int | None = 500
 
 
 class BloodBankOut(BloodBankBase):
@@ -57,14 +64,19 @@ class InventoryOut(BaseModel):
 
 
 class InventoryByGroup(BaseModel):
+    blood_bank_id: int | None = None
+    snapshot_at: datetime | None = None
+    component: str = "Whole Blood"
+    reserved_quantity: int | None = 0
     blood_group: str
     total_quantity: int
-    units_expiring_soon: int
+    units_expiring_soon: int | None
     expiry_date_soonest: Optional[str] = None
 
 
 # ---------- Usage ----------
 class UsageLogOut(BaseModel):
+    component: str
     blood_bank_id: int
     blood_group: str
     date: str
@@ -83,6 +95,8 @@ class ForecastOut(BaseModel):
     confidence_low: Optional[float]
     confidence_high: Optional[float]
     model_used: str
+    frequency: str = "day"
+    observed_units: int | None = None
 
 
 # ---------- Alerts ----------
@@ -106,6 +120,7 @@ class ShortageAlert(BaseModel):
     predicted_demand: float
     available_stock: int
     first_needed_date: date
+    committed_inbound: int = 0
     shortage_amount: float
     forecast_horizon_days: int
     severity: str
@@ -129,6 +144,7 @@ class RedistributionRecommendation(BaseModel):
     departure_at: datetime
     arrival_at: datetime
     run_capacity: int
+    latest_arrival_at: datetime
     estimated_arrival_date: date
     earliest_expiry_date: date
     quantity_by_expiry: List[TransferExpiryQuantity]
@@ -165,6 +181,13 @@ class BloodRequestOut(BaseModel):
     hospital_id: int
     blood_group: str
     quantity: int
+    component: str = "Whole Blood"
+    needed_by: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    destination_bank_id: Optional[int] = None
+    fulfilled_quantity: int = 0
+    reserved_quantity: int = 0
+    closed_reason: Optional[str] = None
     priority: str
     status: str
     blood_bank_id: Optional[int] = None
@@ -175,12 +198,17 @@ class BloodRequestOut(BaseModel):
 class DashboardSummary(BaseModel):
     total_blood_banks: int
     total_blood_groups: int
-    total_inventory_units: int
-    total_expiring_soon: int
-    total_potential_shortages: int
+    total_inventory_units: int | None
+    total_expiring_soon: int | None
+    total_potential_shortages: int | None
     total_redistribution_recs: int
-    forecast_horizon_days: int
+    forecast_horizon_days: int | None
+    snapshot_at: datetime | None = None
+    sources: dict[str, str] | None = None
+    redistribution_review: dict | None = None
     generated_at: datetime
+    read_only: bool = False
+    source: str = 'demo'
 
 
 class DashboardResponse(BaseModel):
@@ -193,7 +221,7 @@ class DashboardResponse(BaseModel):
     redistribution_recs: List[RedistributionRecommendation]
     usage_history: List[UsageLogOut]
     blood_requests: List[BloodRequestOut] = []
-    donors: List[DonorOut] = []
+    forecast_quality: List[dict] = []
     hospitals: List[HospitalOut] = []
 
 

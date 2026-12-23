@@ -5,6 +5,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, PositiveInt, TypeAdapter, model_validator
 from decimal import Decimal, ROUND_CEILING
 import os
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.optimize import LinearConstraint, milp
@@ -28,14 +29,19 @@ def live_batches(db, today, *, bank_id=None):
     )
     if bank_id is not None:
         query = query.filter(InventoryUnit.blood_bank_id == bank_id)
-    return query.order_by(InventoryUnit.expiry_date, InventoryUnit.id).all()
+    # Project a read-only copy so a simulation never changes physical stock.
+    return [SimpleNamespace(
+        id=row.id, blood_bank_id=row.blood_bank_id, blood_group=row.blood_group,
+        component=row.component, acquired_date=row.acquired_date, expiry_date=row.expiry_date,
+        quantity=max(0, row.quantity - row.reserved_quantity), reserved_quantity=row.reserved_quantity,
+    ) for row in query.order_by(InventoryUnit.expiry_date, InventoryUnit.id)]
 
 
 def expiry_alerts(batches, names, today):
     alerts = []
     for batch in batches:
         days_left = (batch.expiry_date - today).days
-        if days_left > EXPIRY_WARNING_DAYS or batch.blood_bank_id not in names:
+        if not batch.quantity or days_left > EXPIRY_WARNING_DAYS or batch.blood_bank_id not in names:
             continue
         bank_name = names[batch.blood_bank_id]
         alerts.append({
@@ -52,7 +58,11 @@ def expiry_alerts(batches, names, today):
     return alerts
 
 
-def project_inventory(batches, names, forecasts):
+def deadline(value):
+    return value if isinstance(value, datetime) else datetime.combine(value, time.max)
+
+
+def project_inventory(batches, names, forecasts, *, orders=(), today=None):
     """Simulate local FEFO use and retain dated shortfalls and unallocated stock."""
     local_batches = defaultdict(list)
     demand = defaultdict(dict)
@@ -65,22 +75,52 @@ def project_inventory(batches, names, forecasts):
             key = (bank_id, forecast["blood_group"], forecast["component"])
             demand[key][forecast["forecast_date"]] = forecast["predicted_demand"]
 
+    # Only series with usable history may release a surplus. A known order can
+    # still cause a shortfall where the forecast is missing.
+    forecast_keys = set(demand)
+    booked = defaultdict(lambda: defaultdict(list))
+    protect = set()
+    today = today or datetime.now().date()
+    for order in orders:
+        site = order.destination_bank_id
+        if order.status != "pending" or site not in names:
+            continue
+        key = site, order.blood_group, order.component
+        due = order.needed_by or datetime.combine(today, time.min)
+        if due.date() > today + timedelta(days=HORIZON):
+            protect.add(key)
+            continue
+        day = max(today, due.date())
+        open_units = max(0, order.quantity - order.fulfilled_quantity)
+        booked[key][day].append((due, open_units, order.reserved_quantity))
+        demand[key].setdefault(day, 0)
+
     alerts = []
     supplies = defaultdict(list)
     shortages = defaultdict(list)
     for (bank_id, group, component), daily in demand.items():
         product = (group, component)
-        stock = local_batches[bank_id, group, component]
+        key = bank_id, group, component
+        stock = sorted(local_batches[key], key=lambda batch: batch.expiry_date)
         remaining = [batch.quantity for batch in stock]
         cumulative = Decimal(0)
         rounded = 0
         unfilled = 0
         index = 0
+        schedule = []
         for day, predicted in sorted(daily.items()):
             cumulative += Decimal(str(predicted))
             next_rounded = int(cumulative.to_integral_value(rounding=ROUND_CEILING))
-            needed = next_rounded - rounded
+            explicit = booked[key].get(day, ())
+            schedule.extend((due, max(0, units - held)) for due, units, held in sorted(explicit))
+            # Confirmed open orders replace the corresponding forecast units.
+            # Held units have already been removed from free stock.
+            residual = max(0, next_rounded - rounded - sum(q for _, q, _ in explicit))
+            schedule.append((day, residual))
             rounded = next_rounded
+        total = sum(q for _, q in schedule)
+        for due, needed in schedule:
+            day = deadline(due).date()
             while needed and index < len(stock):
                 if stock[index].expiry_date <= day or remaining[index] == 0:
                     index += 1
@@ -89,11 +129,11 @@ def project_inventory(batches, names, forecasts):
                 remaining[index] -= used
                 needed -= used
             if needed:
-                shortages[product].append((bank_id, day, needed))
+                shortages[product].append((bank_id, due, needed))
                 unfilled += needed
 
         for batch, quantity in zip(stock, remaining):
-            if quantity:
+            if quantity and key in forecast_keys and key not in protect:
                 supplies[product].append((batch, quantity))
 
         if unfilled:
@@ -103,12 +143,12 @@ def project_inventory(batches, names, forecasts):
                 "blood_bank_name": name,
                 "blood_group": group,
                 "component": component,
-                "predicted_demand": float(cumulative),
-                "available_stock": rounded - unfilled,
+                "predicted_demand": total if booked[key] else float(cumulative),
+                "available_stock": total - unfilled,
                 "shortage_amount": unfilled,
-                "first_needed_date": next(day for bank, day, _ in shortages[product] if bank == bank_id),
+                "first_needed_date": next(deadline(day).date() for bank, day, _ in shortages[product] if bank == bank_id),
                 "forecast_horizon_days": HORIZON,
-                "severity": "critical" if 2 * unfilled >= rounded else "warning",
+                "severity": "critical" if 2 * unfilled >= total else "warning",
                 "explanation": (
                     f"{name} is projected to be short {unfilled} units of {group} {component} "
                     f"over {HORIZON} days after accounting for batch expiry."
@@ -170,10 +210,11 @@ def redistribution_recs(names, supplies, shortages, today, *, runs=None, lead_da
                 if origin != batch.blood_bank_id:
                     continue
                 for i, (bank, day, _) in enumerate(deficits):
-                    if bank == dest and arrival.date() <= day < batch.expiry_date:
-                        edges.append((run_id, product, batch.expiry_date))
+                    due = deadline(day)
+                    if bank == dest and arrival <= due and due.date() < batch.expiry_date:
+                        edges.append((run_id, product, batch.expiry_date, due))
                         rows.extend((run_id, source, target_start + i))
-                        costs.append((batch.expiry_date - today).days + (day - today).days
+                        costs.append((batch.expiry_date - today).days + (due.date() - today).days
                                      + (arrival.date() - today).days / (HORIZON + 1))
     if not edges:
         return []
@@ -190,9 +231,12 @@ def redistribution_recs(names, supplies, shortages, today, *, runs=None, lead_da
     if not plan.success:
         raise RuntimeError(plan.message)
     routes = defaultdict(lambda: defaultdict(int))
-    for (run_id, product, expiry), quantity in zip(edges, plan.x):
+    deadlines = {}
+    for (run_id, product, expiry, due), quantity in zip(edges, plan.x):
         if round(quantity):
-            routes[(run_id,) + product][expiry] += round(quantity)
+            key = (run_id,) + product
+            routes[key][expiry] += round(quantity)
+            deadlines[key] = min(due, deadlines.get(key, due))
 
     recs = []
     for (run_id, group, component), expiry_quantities in routes.items():
@@ -209,7 +253,7 @@ def redistribution_recs(names, supplies, shortages, today, *, runs=None, lead_da
             "recommended_quantity": quantity,
             "estimated_arrival_date": arrival.date(),
             "courier_code": code, "departure_at": departure, "arrival_at": arrival,
-            "run_capacity": capacity,
+            "run_capacity": capacity, "latest_arrival_at": deadlines[run_id, group, component],
             "earliest_expiry_date": expiry,
             "quantity_by_expiry": [
                 {"expiry_date": expiry_date, "quantity": amount}

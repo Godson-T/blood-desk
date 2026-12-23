@@ -1,6 +1,6 @@
 export default function Brand() {
   return <div className="brand">
-    <img src={process.env.PUBLIC_URL + '/bloodbank-mark.svg'} width="40" height="40" alt="" />
-    <span>BloodBank<span className="brand-pro"> Pro</span></span>
+    <img src={process.env.PUBLIC_URL + '/bloodbank-mark.svg?v=mint-route'} width="36" height="39" alt="" />
+    <span>The Blood Desk</span>
   </div>;
 }

@@ -1,37 +1,23 @@
 #!/usr/bin/env bash
-# One-command launcher for the Blood Bank Prediction & Redistribution System
-# Usage: ./run.sh
-set -e
+# Local development for The Blood Desk.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+export BLOODBANK_MODE=records
+requirements=backend/requirements.txt
+case "${1:-}" in
+    ""|--records) ;;
+    --demo) export BLOODBANK_MODE=demo ;;
+    --published) export BLOODBANK_MODE=published; requirements=backend/requirements-published.txt ;;
+    *) echo "Usage: bash run.sh [--records|--demo|--published]" >&2; exit 2 ;;
+esac
 
-# 1. Create venv if it doesn't exist
-if [ ! -d "venv" ]; then
-    echo "Creating virtual environment..."
-    python3 -m venv venv
-fi
-
-# 2. Activate venv
+if [ ! -d venv ]; then python3 -m venv venv; fi
 source venv/bin/activate
+python -m pip install -q -r "$requirements"
 
-# 3. Install backend dependencies
-echo "Installing backend dependencies..."
-pip install -q -r backend/requirements.txt
-
-# 4. Seed the database
-echo "Seeding database..."
-(cd backend && python seed_data.py)
-
-# 5. Start backend in the background
-echo "Starting FastAPI backend on :8000..."
-(cd backend && uvicorn main:app --host 0.0.0.0 --port 8000) &
-BACKEND_PID=$!
-trap 'kill "$BACKEND_PID"' EXIT
-
-# 6. Install frontend dependencies & start
-echo "Installing frontend dependencies..."
-(cd frontend && npm ci --silent)
-
-echo "Starting React frontend on :3000..."
-(cd frontend && npm start)
+(cd frontend && npm ci)
+(cd backend && exec python -m uvicorn main:app --host 127.0.0.1 --port 8000) &
+api_pid=$!
+trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+(cd frontend && HOST=127.0.0.1 npm start)

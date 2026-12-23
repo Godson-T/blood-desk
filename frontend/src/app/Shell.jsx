@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { LogOut, Menu, Moon, Sun, X } from 'lucide-react';
+import PageSearch from './PageSearch';
+import { Bell, ChevronRight, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import Brand from './Brand';
 
 function Navigation({ workspace, page, alerts, onNavigate }) {
@@ -42,6 +43,7 @@ export default function Shell({ workspace, page, alerts, user, theme, onTheme, o
   }, []);
 
   const initials = user.full_name?.split(/\s+/).slice(0, 2).map((word) => word[0]).join('');
+  const current = workspace.sections.flatMap(section => section.links).find(link => link.id === page);
   const nav = <Navigation workspace={workspace} page={page} alerts={alerts} />;
   return <div className="shell">
     <a className="skip-link" href="#main-content" onClick={(event) => {
@@ -56,20 +58,35 @@ export default function Shell({ workspace, page, alerts, user, theme, onTheme, o
       </div>
     </dialog>
     <div className="shell-main">
+      <aside className="workspace-tabs">
+        <Brand />
+        {nav}
+        <div className="sidebar-end">
+          {process.env.REACT_APP_ENABLE_DEMO_LOGIN === 'true' && <div className="demo-label">Demo workspace</div>}
+          <button className="logout-button" onClick={onLogout}><LogOut size={18} aria-hidden="true" />Sign out</button>
+        </div>
+      </aside>
       <header className="topbar">
         <div className="topbar-title">
           <button ref={menu} className="icon-button menu-toggle" aria-label="Open navigation" onClick={() => dialog.current.showModal()}><Menu size={21} /></button>
-          <Brand /><span className="workspace-name">{workspace.name}</span>
+          <Brand />
+          <span className="breadcrumb">{workspace.sections.find(section => section.links.includes(current)).name}<ChevronRight size={15} aria-hidden="true"/><strong>{current.label}</strong></span>
         </div>
         <div className="topbar-actions">
-          <span className="session-user"><span className="avatar">{initials}</span>{user.full_name || user.username}</span>
+          <PageSearch workspace={workspace} />
           <button className="icon-button" onClick={onTheme} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}>
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
-          <button className="button logout-button" onClick={onLogout}><LogOut size={16} aria-hidden="true" /><span>Sign out</span></button>
+          {workspace.sections.some(s => s.links.some(link => link.id === 'alerts')) &&
+            <a href="#alerts" className="icon-button alert-link" aria-label={alerts + ' alerts'}><Bell size={19}/>{alerts > 0 && <i/>}</a>}
+          <div className="profile">
+            <span aria-hidden="true" className="avatar">{initials}</span>
+            <div><strong>{user.full_name || user.username}</strong><small>{workspace.name}</small></div>
+          </div>
+          <button className="icon-button small-logout" aria-label="Sign out" onClick={onLogout}><LogOut size={18} /></button>
         </div>
       </header>
-      <div className="workspace-tabs">{nav}</div>
+
       <main ref={content} id="main-content" tabIndex={-1} className="main-content">{children}</main>
     </div>
   </div>;

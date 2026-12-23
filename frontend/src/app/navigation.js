@@ -1,5 +1,7 @@
-import { Activity, ArrowLeftRight, BarChart3, Building2, ClipboardList, HeartHandshake, History, LayoutGrid, MapPin, Package, Plus } from 'lucide-react';
+import { BookOpen, Activity, ArrowLeftRight, BarChart3, Building2, ClipboardList, HeartHandshake, History, LayoutGrid, MapPin, Package, Plus } from 'lucide-react';
 
+const reference = { id: 'evidence', label: 'Hospital data', icon: BookOpen };
+const forecast = { id: 'forecasts', label: 'Forecasts', icon: BarChart3 };
 const overview = { id: 'dashboard', label: 'Overview', icon: LayoutGrid };
 const inventory = { id: 'inventory', label: 'Inventory', icon: Package };
 const transfers = { id: 'redist', label: 'Redistribution', icon: ArrowLeftRight };
@@ -12,7 +14,7 @@ export const workspaces = {
       { name: 'Blood supply', links: [overview, inventory, transfers, alerts] },
       { name: 'Network', links: [
         { id: 'banks', label: 'Blood banks', icon: Building2 },
-        { id: 'forecasts', label: 'Forecasts', icon: BarChart3 },
+        forecast, reference, { id: 'audit', label: 'Audit log', icon: History },
         { id: 'donors', label: 'Donation registry', icon: HeartHandshake },
       ] },
     ],
@@ -21,7 +23,7 @@ export const workspaces = {
     name: 'Blood bank workspace',
     sections: [
       { name: 'Hospital services', links: [overview, { id: 'requests', label: 'Hospital requests', icon: ClipboardList }] },
-      { name: 'Blood supply', links: [inventory, transfers, alerts] },
+      { name: 'Blood supply', links: [inventory, transfers, alerts, forecast, reference] },
     ],
   },
   hospital: {
@@ -29,7 +31,7 @@ export const workspaces = {
     sections: [{ name: 'Blood requests', links: [overview,
       { id: 'new-request', label: 'New request', icon: Plus },
       { id: 'requests', label: 'My requests', icon: ClipboardList },
-      { id: 'stock', label: 'Regional stock', icon: Package },
+      { id: 'stock', label: 'Regional stock', icon: Package }, reference,
     ] }],
   },
   donor: {

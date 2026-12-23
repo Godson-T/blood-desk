@@ -8,15 +8,17 @@ body {
   min-height: 100vh;
   background: var(--background);
   color: var(--ink);
-  font: 400 0.9375rem/1.5 var(--font-body);
+  font: 400 1rem/1.5 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, p, dl, dd, ul { margin: 0; }
 h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
-h1 { font-family: var(--font-display); font-weight: 530; font-size: clamp(2.25rem, 4vw, 3.35rem); letter-spacing: -0.035em; }
-h2 { font-size: 1.125rem; font-weight: 690; letter-spacing: -0.015em; }
-strong { font-weight: 680; }
+h1 { font: 620 clamp(1.8rem, 2.45vw, 2.22rem)/1.16 var(--font-display); letter-spacing: -.022em; }
+h2 { font-size: 1.1rem; font-weight: 620; }
+strong { font-weight: 600; }
+p { text-wrap: pretty; }
+h1, h2, h3, p, .page-heading, .panel-heading { overflow-wrap: anywhere; }
 
 a { color: var(--brand); text-underline-offset: 0.18em; }
 button, input, select { font: inherit; }
@@ -29,5 +31,5 @@ input { caret-color: var(--brand); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -17,6 +17,7 @@ Run:
 """
 
 import argparse
+import os
 import random
 
 import numpy as np
@@ -24,8 +25,7 @@ import numpy as np
 from datetime import date, timedelta, datetime
 
 from .database import (
-    engine,
-    Base,
+    engine, init_db, read_only, AuditEntry, RequestAllocation,
     SessionLocal,
     BloodBank,
     InventoryUnit,
@@ -38,7 +38,9 @@ from .database import (
 )
 
 from .auth import get_password_hash
-from .constants import BLOOD_GROUPS
+from .constants import BLOOD_GROUPS, COMPONENTS
+from .published import issues
+from .routers.transfers import TransferBatch, Transfer, BlockedRun
 
 
 # ============================================================
@@ -55,25 +57,25 @@ BLOOD_BANKS = [
     {
         "name": "City Central Blood Bank",
         "city": "Mumbai",
-        "contact": "022-4000-1111",
+        "contact": "",
         "capacity": 800,
     },
     {
         "name": "Northside Regional Blood Bank",
         "city": "Delhi",
-        "contact": "011-4000-2222",
+        "contact": "",
         "capacity": 600,
     },
     {
         "name": "East District Blood Center",
         "city": "Kolkata",
-        "contact": "033-4000-3333",
+        "contact": "",
         "capacity": 500,
     },
     {
         "name": "West Regional Blood Bank",
         "city": "Pune",
-        "contact": "020-4000-4444",
+        "contact": "",
         "capacity": 550,
     },
 ]
@@ -83,12 +85,12 @@ HOSPITALS = [
     {
         "name": "Metro General Hospital",
         "city": "Mumbai",
-        "contact": "022-5000-1111",
+        "contact": "",
     },
     {
         "name": "Sunrise Multispecialty Hospital",
         "city": "Delhi",
-        "contact": "011-5000-2222",
+        "contact": "",
     },
 ]
 
@@ -131,7 +133,12 @@ DEFAULT_USERS = [
 ]
 
 
-SHELF_LIFE_DAYS = 35
+# Simulation assumptions only, never a product release rule.
+LIFETIME = dict(zip(COMPONENTS, (35, 180, 5, 180, 35, 5)))
+DEFAULT_USERS.extend(dict(username=f"bank{i}", password="bank123", role="bloodbank", full_name=b["name"])
+                     for i, b in enumerate(BLOOD_BANKS[1:], 2))
+DEFAULT_USERS.append(dict(username="hospital2", password="hospital123", role="hospital",
+                          full_name=HOSPITALS[1]["name"]))
 USAGE_HISTORY_DAYS = 180
 
 
@@ -142,11 +149,13 @@ USAGE_HISTORY_DAYS = 180
 def seed(*, reset=False):
 
     print("\n========================================")
-    print("      BLOODBANK PRO DATA SEED")
+    print("      THE BLOOD DESK DATA SEED")
     print("========================================\n")
 
     # Create tables
-    Base.metadata.create_all(engine)
+    if read_only():
+        raise RuntimeError("Disable read-only mode before setting up a demo")
+    init_db()
 
     db = SessionLocal()
 
@@ -166,7 +175,10 @@ def seed(*, reset=False):
             print("Database already contains data. Skipping demo setup.")
             return
         if reset:
-            for model in (Donation, UsageLog, InventoryUnit, BloodRequest, Donor, Hospital, BloodBank):
+            if any(u.username not in {d["username"] for d in DEFAULT_USERS} for u in db.query(User)):
+                raise RuntimeError("Reset is restricted to demo accounts")
+            for model in (TransferBatch, Transfer, BlockedRun, RequestAllocation, AuditEntry,
+                          Donation, UsageLog, InventoryUnit, BloodRequest, Donor, User, Hospital, BloodBank):
                 db.query(model).delete()
             db.flush()
 
@@ -270,17 +282,24 @@ def seed(*, reset=False):
         usage_records = 0
 
         shares = [GROUP_SHARE[group] for group in BLOOD_GROUPS]
+        # Pool three years for a component mix only. Sites, dates, volumes and
+        # group assignments are simulated and never attributed to either hospital.
+        annual = issues()
+        mix = np.array([sum(year["components"][p] for year in annual) for p in COMPONENTS])
+        mix = mix / mix.sum()
         for bank in banks:
+            records = []
             for offset in range(USAGE_HISTORY_DAYS):
-                day = today - timedelta(days=USAGE_HISTORY_DAYS - 1 - offset)
+                day = today - timedelta(days=USAGE_HISTORY_DAYS - offset)
                 expected = bank.capacity * .065 * (.8 if day.weekday() >= 5 else 1)
                 if rng.random() < .05:
                     expected *= 1.6
-                quantities = rng.multinomial(rng.poisson(expected), shares)
-                for group, quantity in zip(BLOOD_GROUPS, quantities):
-                    db.add(UsageLog(blood_bank_id=bank.id, blood_group=group,
-                                    component="Whole Blood", date=day, quantity_used=int(quantity)))
-                    usage_records += 1
+                for product, units in zip(COMPONENTS, rng.multinomial(rng.poisson(expected), mix)):
+                    for group, quantity in zip(BLOOD_GROUPS, rng.multinomial(units, shares)):
+                        records.append(dict(blood_bank_id=bank.id, blood_group=group,
+                                            component=product, date=day, quantity_used=int(quantity)))
+            db.bulk_insert_mappings(UsageLog, records)
+            usage_records += len(records)
 
         db.flush()
 
@@ -300,17 +319,17 @@ def seed(*, reset=False):
         # Deliberately vary stock cover so that routes have donors and recipients.
         occupancy = (.95, .52, .85, .40)
         for bank, fraction in zip(banks, occupancy):
-            stock = rng.multinomial(round(bank.capacity * fraction), shares)
-            for group, units in zip(BLOOD_GROUPS, stock):
-                for amount, age in zip(rng.multinomial(units, [.12, .28, .60]),
-                                       [rng.integers(29, 34), rng.integers(17, 26), rng.integers(1, 11)]):
-                    if amount:
-                        acquired = today - timedelta(days=int(age))
-                        db.add(InventoryUnit(blood_bank_id=bank.id, blood_group=group,
-                                             component="Whole Blood", quantity=int(amount),
-                                             acquired_date=acquired,
-                                             expiry_date=acquired + timedelta(days=SHELF_LIFE_DAYS)))
-                        inventory_records += 1
+            for product, amount in zip(COMPONENTS, rng.multinomial(round(bank.capacity * fraction), mix)):
+                lifetime = LIFETIME[product]
+                for group, units in zip(BLOOD_GROUPS, rng.multinomial(amount, shares)):
+                    for size, age in zip(rng.multinomial(units, [.12, .28, .60]), (.92, .6, .15)):
+                        if size:
+                            acquired = today - timedelta(days=int(lifetime * age))
+                            db.add(InventoryUnit(blood_bank_id=bank.id, blood_group=group,
+                                                 component=product, quantity=int(size),
+                                                 acquired_date=acquired,
+                                                 expiry_date=acquired + timedelta(days=lifetime)))
+                            inventory_records += 1
 
         db.flush()
 
@@ -372,7 +391,12 @@ def seed(*, reset=False):
                     len(BLOOD_BANKS)
                 )
 
+            destination = blood_bank_id or 1 + i % len(banks)
             request = BloodRequest(
+                destination_bank_id=destination,
+                component=COMPONENTS[i % 3],
+                fulfilled_quantity=quantity if status == "fulfilled" else 0,
+                needed_by=datetime.combine(today, datetime.min.time()) + timedelta(days=1 + i % 4, hours=12),
                 hospital_id=hospital_id,
                 blood_group=blood_group,
                 quantity=quantity,
@@ -414,6 +438,8 @@ def seed(*, reset=False):
                 db.add(
                     User(
                         username=user_data["username"],
+                        blood_bank_id=int(user_data["username"][4:]) if user_data["role"] == "bloodbank" else None,
+                        hospital_id=int(user_data["username"][8:]) if user_data["role"] == "hospital" else None,
                         hashed_password=get_password_hash(
                             user_data["password"]
                         ),
@@ -428,7 +454,7 @@ def seed(*, reset=False):
         for entry in DEFAULT_USERS:
             if entry["role"] == "donor":
                 user = db.query(User).filter_by(username=entry["username"], role="donor").first()
-                donor = db.query(Donor).filter_by(name=entry["full_name"]).one_or_none()
+                donor = db.get(Donor, 1)
                 if user and donor:
                     donor.user_id = user.id
         db.commit()
@@ -541,4 +567,7 @@ def seed(*, reset=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reset", action="store_true", help="Replace existing demo data")
-    seed(reset=parser.parse_args().reset)
+    args = parser.parse_args()
+    if os.environ.get("BLOODBANK_MODE", "demo") != "demo":
+        parser.error("Set BLOODBANK_MODE=demo explicitly to create synthetic records")
+    seed(reset=args.reset)

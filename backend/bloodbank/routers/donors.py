@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..audit import record
 from ..auth import get_current_user, role_required
 from ..constants import BLOOD_GROUPS
 from ..database import Donation, Donor, User, get_db
@@ -39,6 +40,8 @@ def create_donor(name: str, phone: str, blood_group: str, city: str,
         )
     db.add(d)
     try:
+        db.flush()
+        record(db, current_user, "donor.save", "donor", d.id, {})
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -132,6 +135,8 @@ def record_donation(
     donor.last_donation = donated_on
     try:
         db.add(donation)
+        db.flush()
+        record(db, current_user, "donation.record", "donation", donation.id, {})
         db.commit()
     except IntegrityError:
         db.rollback()

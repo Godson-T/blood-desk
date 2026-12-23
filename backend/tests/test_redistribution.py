@@ -102,12 +102,12 @@ class RedistributionTests(TestCase):
 
 
 class ForecastTests(TestCase):
-    def test_aggregates_duplicate_days_and_fills_gaps_without_mixing_components(self):
+    def test_aggregates_duplicate_days_and_excludes_gaps_without_mixing_components(self):
         with Session(create_engine("sqlite://")) as db:
             Base.metadata.create_all(db.bind)
-            for offset in range(1, 12):
+            for offset in range(1, 15):
                 for component, quantity in ((WHOLE_BLOOD, 1), (WHOLE_BLOOD, 2), ("Platelets", 10)):
-                    if offset != 5:
+                    if offset != 5 or component != WHOLE_BLOOD:
                         db.add(UsageLog(
                             blood_bank_id=1, blood_group="O+", component=component,
                             date=TODAY - timedelta(days=offset), quantity_used=quantity,
@@ -115,8 +115,13 @@ class ForecastTests(TestCase):
             db.commit()
             results = forecast_all(db, 1, horizon=2, today=TODAY)
             self.assertEqual(
-                {"Platelets": [9.09, 9.09], WHOLE_BLOOD: [2.73, 2.73]},
+                {"Platelets": [10, 10], WHOLE_BLOOD: []},
                 {product: [row["predicted_demand"] for row in results if row["component"] == product]
                  for product in ("Platelets", WHOLE_BLOOD)},
             )
+            db.add(UsageLog(blood_bank_id=1, blood_group="O+", component=WHOLE_BLOOD,
+                            date=TODAY - timedelta(days=5), quantity_used=0))
+            db.commit()
+            repaired = forecast_all(db, 1, horizon=2, today=TODAY, component=WHOLE_BLOOD)
+            self.assertEqual([2.79, 2.79], [row["predicted_demand"] for row in repaired])
             self.assertEqual([], forecast_all(db, 1, today=TODAY + timedelta(days=15)))

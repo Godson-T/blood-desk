@@ -1,0 +1,144 @@
+{
+  "data": "Synthetic. Complete daily reports only.",
+  "cutoff": "2026-11-30T18:00:00",
+  "former_offset": {
+    "backtest": {
+      "folds": [
+        {
+          "origin": "2026-10-04",
+          "mae": {
+            "application": 0.4138,
+            "mean_14": 0.4097,
+            "weekday_4": 0.4362
+          }
+        },
+        {
+          "origin": "2026-10-18",
+          "mae": {
+            "application": 0.378,
+            "mean_14": 0.3793,
+            "weekday_4": 0.415
+          }
+        },
+        {
+          "origin": "2026-11-01",
+          "mae": {
+            "application": 0.4235,
+            "mean_14": 0.4161,
+            "weekday_4": 0.4325
+          }
+        },
+        {
+          "origin": "2026-11-15",
+          "mae": {
+            "application": 0.409,
+            "mean_14": 0.4068,
+            "weekday_4": 0.4159
+          }
+        }
+      ],
+      "observations": 10752,
+      "actual_units": 8415,
+      "metrics": {
+        "application": {
+          "mae": 0.4061,
+          "rmse": 1.0053,
+          "wape_percent": 51.88
+        },
+        "mean_14": {
+          "mae": 0.403,
+          "rmse": 0.9909,
+          "wape_percent": 51.49
+        },
+        "weekday_4": {
+          "mae": 0.4249,
+          "rmse": 1.0434,
+          "wape_percent": 54.29
+        }
+      }
+    },
+    "gap": 676,
+    "default_plan": {
+      "proposals": 52,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 521
+    },
+    "one_day_unlimited": {
+      "proposals": 36,
+      "units": 162,
+      "runs": null,
+      "uncovered": 514
+    }
+  },
+  "date_aligned_replay": {
+    "backtest": {
+      "folds": [
+        {
+          "origin": "2026-10-04",
+          "mae": {
+            "application": 0.4153,
+            "mean_14": 0.4097,
+            "weekday_4": 0.4362
+          }
+        },
+        {
+          "origin": "2026-10-18",
+          "mae": {
+            "application": 0.3762,
+            "mean_14": 0.3793,
+            "weekday_4": 0.415
+          }
+        },
+        {
+          "origin": "2026-11-01",
+          "mae": {
+            "application": 0.423,
+            "mean_14": 0.4161,
+            "weekday_4": 0.4325
+          }
+        },
+        {
+          "origin": "2026-11-15",
+          "mae": {
+            "application": 0.4104,
+            "mean_14": 0.4068,
+            "weekday_4": 0.4159
+          }
+        }
+      ],
+      "observations": 10752,
+      "actual_units": 8415,
+      "metrics": {
+        "application": {
+          "mae": 0.4062,
+          "rmse": 1.0041,
+          "wape_percent": 51.91
+        },
+        "mean_14": {
+          "mae": 0.403,
+          "rmse": 0.9909,
+          "wape_percent": 51.49
+        },
+        "weekday_4": {
+          "mae": 0.4249,
+          "rmse": 1.0434,
+          "wape_percent": 54.29
+        }
+      }
+    },
+    "gap": 675,
+    "default_plan": {
+      "proposals": 55,
+      "units": 155,
+      "runs": 19,
+      "uncovered": 520
+    },
+    "one_day_unlimited": {
+      "proposals": 35,
+      "units": 162,
+      "runs": null,
+      "uncovered": 513
+    }
+  }
+}

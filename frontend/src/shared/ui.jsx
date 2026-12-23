@@ -80,7 +80,7 @@ export function DataTable({ label, columns, rows, rowKey }) {
       ))}</tr></thead>
       <tbody>{rows.map((row) => <tr key={rowKey(row)}>
         {columns.map(({ name, numeric, render }) => (
-          <td key={name} className={numeric ? 'numeric' : undefined}>{render(row)}</td>
+          <td key={name} data-label={name} className={numeric ? 'numeric' : undefined}>{render(row)}</td>
         ))}
       </tr>)}</tbody>
     </table>

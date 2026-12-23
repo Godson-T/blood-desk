@@ -4,7 +4,7 @@ import { count, dateLabel, errorMessage } from '../../shared/format';
 import { useResource } from '../../shared/useResource';
 import { BloodGroup, DataTable, Empty, Notice, PageHeading, Panel, ResourceState } from '../../shared/ui';
 
-export default function DonationRegistry() {
+export default function DonationRegistry({ readOnly }) {
   const resource = useResource(getAdminDonors, 'Could not load registered donors.');
   const [recording, setRecording] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -28,7 +28,7 @@ export default function DonationRegistry() {
     { name: 'Blood group', render: (row) => <BloodGroup>{row.blood_group}</BloodGroup> },
     { name: 'Last donation', render: (row) => dateLabel(row.last_donation) },
     { name: 'Donations', numeric: true, render: (row) => count(row.donation_count) },
-    { name: 'Action', render: (row) => <button className="button button-small" onClick={() => record(row)} disabled={recording !== null}
+    { name: 'Action', render: (row) => <button className="button button-small" onClick={() => record(row)} disabled={readOnly || recording !== null}
       aria-label={`Record donation for ${row.name}`}>{recording === row.id ? 'Recording…' : 'Record donation'}</button> },
   ];
 
