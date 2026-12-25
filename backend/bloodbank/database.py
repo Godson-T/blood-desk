@@ -165,6 +165,10 @@ def init_db():
         connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_donors_linked_user ON donors (user_id)"))
 
 
+def planning_time(db):
+    return db.info.get("clock") or datetime.now()
+
+
 def get_db():
     """FastAPI dependency that provides a DB session per request."""
     db = SessionLocal()

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
 import Login from '../features/auth/Login';
-import { getDashboard } from '../shared/api';
+import { getDashboard, simulation, facilityNow } from '../shared/api';
 import { useResource } from '../shared/useResource';
 import { Loading } from '../shared/ui';
 import { workspaces } from './navigation';
@@ -32,6 +32,15 @@ function Workspace({ user, theme, onTheme, records }) {
   }, []);
 
   useEffect(() => {
+    if (!simulation) return;
+    const onReset = event => {
+      if (event.key === 'simulation-reset') window.location.reload();
+    };
+    window.addEventListener('storage', onReset);
+    return () => window.removeEventListener('storage', onReset);
+  }, []);
+
+  useEffect(() => {
     const link = workspace.sections.flatMap((section) => section.links).find((item) => item.id === page);
     document.title = `${link.label} · The Blood Desk`;
   }, [page, workspace]);
@@ -41,11 +50,14 @@ function Workspace({ user, theme, onTheme, records }) {
   return <Shell workspace={workspace} page={page} alerts={alertCount} user={user} theme={theme} onTheme={onTheme}
     onLogout={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); logout(); }}>
     <Suspense fallback={<Loading>Opening your workspace…</Loading>}>
-      {page !== 'evidence' && <div className="scope-note">
+      {page !== 'evidence' && (simulation ? <div className="simulation-clock">
+        <strong>Simulation</strong>
+        <span>{facilityNow().toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'})} IST</span>
+      </div> : <div className="scope-note">
         <span>{records ? 'Historical records · SMIMER issues through 2024 · NMMC stock on 30 Jun 2025 · Read-only, no live transfers' :
           <>{user.read_only ? 'Read-only demo' : 'Simulation'} · Synthetic facilities and activity · For evaluation only</>}</span>
         {user.role !== 'donor' && <a href="#evidence">Published hospital data</a>}
-      </div>}
+      </div>)}
       {['evidence', 'audit'].includes(page) ? <Evidence page={page} /> : <>
       {operations && <Operations page={page} user={user} dashboard={dashboard} />}
       {user.role === 'hospital' && <Hospital page={page} user={user} readOnly={user.read_only} />}

@@ -1,7 +1,7 @@
 import WorkspaceBrief from '../../shared/WorkspaceBrief';
 import { Clock3, Package, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
-import { getRequests } from '../../shared/api';
+import { getRequests, facilityNow } from '../../shared/api';
 import { count, updateLabel } from '../../shared/format';
 import { useResource } from '../../shared/useResource';
 import { BloodGroup, DataTable, Empty, Notice, Panel, ResourceState, Tag } from '../../shared/ui';
@@ -59,7 +59,7 @@ export default function RequestTable({ overview, user, banks, hospitals, readOnl
       {overview && <WorkspaceBrief title="Open requests" action="See all requests" href="#requests" metrics={[
         ['Units awaiting reservation', outstanding - reserved, ClipboardList],
         ['Units reserved', reserved, Package],
-        ['Past deadline', open.filter(row => row.needed_by && Date.parse(row.needed_by) < Date.now()).length, Clock3],
+        ['Past deadline', open.filter(row => row.needed_by && Date.parse(row.needed_by) < facilityNow().getTime()).length, Clock3],
       ]}/>}
       <Panel title={overview ? 'Awaiting fulfillment' : hospital ? 'Request history' : 'Request queue'}
         description="Urgent requests appear first, then other open requests by deadline."

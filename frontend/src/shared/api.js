@@ -5,8 +5,13 @@ export const TOKEN_KEY = 'bloodbank_token';
 
 // Requests for published figures must never carry a saved demo session.
 const publicClient = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
-export const getWorkspace = () => publicClient.get('/api/workspace').then(({ data }) => {
+export let simulation = null;
+export const facilityNow = () => simulation ? new Date(simulation.time) : new Date();
+export const getWorkspace = () => publicClient.get('/api/workspace').then(async ({ data }) => {
   if (!['published', 'demo', 'records'].includes(data?.mode)) throw new Error('Unknown workspace');
+  if (process.env.REACT_APP_TRANSFER_SIMULATION === 'true' && data.mode === 'demo') {
+    simulation = (await publicClient.get('/api/simulation')).data;
+  }
   return data;
 });
 export const getReports = () => publicClient.get('/api/public/reports').then(({ data }) => data);
@@ -16,7 +21,13 @@ const api = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (simulation) config.headers['X-Simulation-Run'] = simulation.id;
   return config;
+});
+
+api.interceptors.response.use(response => response, error => {
+  if (simulation && error.response?.headers?.['x-run-stale'] === '1') window.location.reload();
+  return Promise.reject(error);
 });
 
 const get = (path, params) => api.get(path, { params }).then(({ data }) => data);

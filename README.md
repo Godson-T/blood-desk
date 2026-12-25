@@ -65,6 +65,21 @@ Use these accounts only on localhost. Try `bank1` for NMMC’s inventory on 30 J
 
 **Why are there no transfers in records mode?** The [public records](docs/pilot/hospital-records.md) cover different hospitals and dates. They lack matching daily demand, batch expiries and courier capacity. The planner needs all three to propose a route.
 
+### Local transfer simulation
+
+With the backend environment active and frontend dependencies installed, run `python -m tools.transfer_demo` from `backend/`. Open [Redistribution](http://127.0.0.1:8001/#redist). The simulation preserves [SMIMER's monthly component totals](https://www.suratmunicipal.gov.in/smimer/Hospital/SHMiscellaneousStatistics) for August–October 2024. Daily demand, blood groups, four fictional banks, stock, expiry dates and couriers are simulated. Planning time stays at 1 November 2024, 10 AM IST.
+
+Use `bank123` for both banks. Sign out between accounts or use separate browser profiles.
+
+1. As `bank1`, reserve the 10 O+ platelet units on R12.
+2. As `bank2`, approve under **Active transfers**.
+3. As `bank1`, dispatch the shipment.
+4. As `bank2`, record receipt and open **History** to compare stock, shortfall, expiry exposure and courier usage.
+
+Restarts resume the shared scenario in `~/.blood-desk/transfer-simulation/scenario.sqlite3`. Only `admin` can confirm **Reset Demo** to clear simulated activity and restore the starting stock and routes. The historical records stay unchanged.
+
+### Offline evaluation
+
 For an authorized offline evaluation, [validate the six coded exports](docs/pilot/pilot-check.md) and [replay the daily planner](docs/pilot/hospital-records.md#daily-planning-with-authorized-coded-exports). Keep private data outside the repository.
 
 ## Tests and build

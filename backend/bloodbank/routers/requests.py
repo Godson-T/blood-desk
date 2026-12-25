@@ -77,7 +77,7 @@ def create_request(
 
     if blood_group not in BLOOD_GROUPS or component not in COMPONENTS or priority not in ("normal", "urgent"):
         raise HTTPException(422, "Invalid blood group, component or priority")
-    if needed_by.tzinfo is not None or needed_by <= datetime.now():
+    if needed_by.tzinfo is not None or needed_by <= (db.info.get("clock") or datetime.now()):
         raise HTTPException(422, "Enter a future date and time in local facility time")
     if not db.get(Hospital, hospital_id):
         raise HTTPException(404, "Hospital not found")
@@ -86,7 +86,7 @@ def create_request(
 
     order = BloodRequest(hospital_id=hospital_id, destination_bank_id=destination_bank_id,
                          needed_by=needed_by, blood_group=blood_group, component=component,
-                         quantity=quantity, priority=priority)
+                         quantity=quantity, priority=priority, created_at=db.info.get("clock") or datetime.now())
     db.add(order)
     db.flush()
     _audit(db, current_user, "create", order)
@@ -113,7 +113,7 @@ def list_requests(status: str | None = None, current_user: User = Depends(get_cu
 
 def _locked_order(db, req_id):
     # The stock check and the audit record belong to one transaction.
-    if db.get_bind().dialect.name == "sqlite":
+    if db.get_bind().dialect.name == "sqlite" and "run" not in db.info:
         db.rollback()
         db.execute(text("BEGIN IMMEDIATE"))
     order = db.query(BloodRequest).filter_by(id=req_id).with_for_update().one_or_none()
@@ -158,7 +158,7 @@ def _change_stock(db, order, action, quantity):
     if not 0 < amount <= available:
         raise HTTPException(409, "Quantity exceeds the remaining amount for this action")
 
-    today = date.today()
+    today = db.info["clock"].date() if "clock" in db.info else date.today()
     deadline = max(today, order.needed_by.date()) if order.needed_by else today
     held = {a.inventory_id: a for a in db.query(RequestAllocation).filter_by(request_id=order.id)}
     if sum(a.reserved_quantity for a in held.values()) != order.reserved_quantity:
@@ -228,7 +228,7 @@ def _change_stock(db, order, action, quantity):
     if action == "fulfill":
         db.add(UsageLog(blood_bank_id=bank, blood_group=order.blood_group, component=order.component,
                         date=today, quantity_used=amount, source="fulfillment",
-                        available_at=datetime.now(), report_status="event"))
+                        available_at=db.info.get("clock") or datetime.now(), report_status="event"))
         order.fulfilled_quantity += amount
         order.blood_bank_id = bank
         if order.fulfilled_quantity == order.quantity:

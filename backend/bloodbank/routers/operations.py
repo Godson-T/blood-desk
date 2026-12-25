@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import get_current_user, role_required
 from ..constants import BLOOD_GROUPS, COMPONENTS
-from ..database import BloodBank, BloodRequest, Hospital, InventoryUnit, UsageLog, User, get_db, read_only
+from ..database import BloodBank, BloodRequest, Hospital, InventoryUnit, UsageLog, User, get_db, read_only, planning_time
 from ..planning.forecasting import HORIZON, forecast_all
 from ..planning.redistribution import (
     deadline, expiry_alerts, live_batches, project_inventory, redistribution_recs, scheduled_runs,
@@ -45,7 +45,7 @@ def inventory(bank_id: int | None = None, current_user: User = Depends(operation
     return [dict(blood_bank_id=i.blood_bank_id, blood_group=i.blood_group,
                  component=i.component, quantity=i.quantity, reserved_quantity=i.reserved_quantity,
                  acquired_date=i.acquired_date, expiry_date=i.expiry_date,
-                 days_until_expiry=(i.expiry_date - date.today()).days) for i in q]
+                 days_until_expiry=(i.expiry_date - planning_time(db).date()).days) for i in q]
 
 
 def inventory_groups(batches, today, component=None):
@@ -79,7 +79,7 @@ def regional_inventory(component: str = COMPONENTS[0],
         if component not in COMPONENTS:
             raise HTTPException(422, "Unknown component")
         return records.groups(component=component)
-    today = date.today()
+    today = planning_time(db).date()
     return inventory_groups(live_batches(db, today), today, component)
 
 
@@ -90,17 +90,17 @@ def inv_by_group(bank_id: int, current_user: User = Depends(operations_user), db
         raise HTTPException(404, "Blood bank not found")
     if records := db.info.get("records"):
         return records.groups(bank_id)
-    today = date.today()
+    today = planning_time(db).date()
     return inventory_groups(live_batches(db, today, bank_id=bank_id), today)
 
 
 def history(db, site, group, days):
-    today = date.today()
+    today = planning_time(db).date()
     q = db.query(UsageLog).filter(
         UsageLog.date >= today - timedelta(days=days), UsageLog.date < today,
         (UsageLog.report_status == "complete") | ((UsageLog.report_status == "event") &
                                                   (UsageLog.source == "fulfillment")),
-        UsageLog.available_at.is_(None) | (UsageLog.available_at <= datetime.now()),
+        UsageLog.available_at.is_(None) | (UsageLog.available_at <= planning_time(db)),
     )
     if site is not None:
         q = q.filter_by(blood_bank_id=site)
@@ -124,7 +124,7 @@ def forecasts(bank_id: int, current_user: User = Depends(operations_user), db: S
     if records := db.info.get("records"):
         return {"bank_id": bank_id, "frequency": "month", "horizon_days": None,
                 "source": records.sources["issues"], "forecasts": records.forecasts(bank_id)}
-    return {"bank_id": bank_id, "horizon_days": HORIZON, "forecasts": forecast_all(db, bank_id)}
+    return {"bank_id": bank_id, "horizon_days": HORIZON, "forecasts": forecast_all(db, bank_id, today=planning_time(db).date(), as_of=planning_time(db))}
 
 
 def planning_state(db):
@@ -132,13 +132,13 @@ def planning_state(db):
         # No dated batches, daily reports or trips in the historical publications.
         # Never evaluate the simulation schedule for these sites.
         return db.query(BloodBank).all(), [], [], [], [], []
-    now = datetime.now()
+    now = planning_time(db)
     today = now.date()
     banks = db.query(BloodBank).order_by(BloodBank.id).all()
     names = {b.id: b.name for b in banks}
     batches = [b for b in live_batches(db, today) if b.blood_bank_id in names and b.component in COMPONENTS]
     quality = []
-    forecasts = [f for f in forecast_all(db, today=today, quality=quality)
+    forecasts = [f for f in forecast_all(db, today=today, quality=quality, as_of=now)
                  if f["blood_bank_id"] in names and f["component"] in COMPONENTS]
     orders = db.query(BloodRequest).filter_by(status="pending").all()
     alerts, supply, deficits = project_inventory(batches, names, forecasts, orders=orders, today=today)
@@ -183,7 +183,7 @@ def local(rows, site):
 
 @router.get("/api/alerts/expiring", response_model=list[ExpiryAlert])
 def expiring(current_user: User = Depends(operations_user), db: Session = Depends(get_db)):
-    today = date.today()
+    today = planning_time(db).date()
     batches = live_batches(db, today, bank_id=scope(current_user))
     return expiry_alerts(batches, dict(db.query(BloodBank.id, BloodBank.name).all()), today)
 
@@ -205,7 +205,7 @@ def dashboard(current_user: User = Depends(operations_user), db: Session = Depen
     site = scope(current_user)
     if records := db.info.get("records"):
         return records.dashboard(db, site)
-    today = date.today()
+    today = planning_time(db).date()
     banks, batches, forecasts, quality, alerts, recs = planning_state(db)
     requests = db.query(BloodRequest)
     hospitals = db.query(Hospital)
@@ -222,7 +222,7 @@ def dashboard(current_user: User = Depends(operations_user), db: Session = Depen
             total_inventory_units=sum(b.quantity for b in batches),
             total_expiring_soon=sum(g["units_expiring_soon"] for g in grouped),
             total_potential_shortages=len(short), total_redistribution_recs=len(routes),
-            forecast_horizon_days=HORIZON, generated_at=datetime.now(), read_only=read_only(),
+            forecast_horizon_days=HORIZON, generated_at=planning_time(db), read_only=read_only(),
         ),
         blood_banks=banks, inventory_by_group=grouped, forecasts=local(forecasts, site),
         forecast_quality=local(quality, site), shortage_alerts=short, redistribution_recs=routes,

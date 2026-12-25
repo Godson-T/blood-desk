@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ArrowRight, ClipboardList, Package } from 'lucide-react';
-import { createRequest, getBloodBanks, getRegionalInventory } from '../../shared/api';
+import { createRequest, getBloodBanks, getRegionalInventory, facilityNow } from '../../shared/api';
 import { useResource } from '../../shared/useResource';
 import { BloodGroupField, Notice, PageHeading, Panel, ResourceState } from '../../shared/ui';
 import { COMPONENTS, errorMessage, unitLabel } from '../../shared/format';
@@ -53,7 +53,7 @@ function NewRequest({ banks, user, readOnly }) {
     }
   };
 
-  const now = new Date();
+  const now = facilityNow();
   const earliest = new Date(now.getTime() + (1 - now.getTimezoneOffset()) * 60000).toISOString().slice(0, 16);
   return <>
     <PageHeading title="New blood request" description="Choose a blood bank and specify when your hospital needs the units." />

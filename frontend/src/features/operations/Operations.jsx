@@ -3,6 +3,7 @@ import WorkspaceBrief from '../../shared/WorkspaceBrief';
 import { lazy, Suspense, useState } from 'react';
 import { Building2, Clock3, AlertCircle, Truck } from 'lucide-react';
 import Overview from './Overview';
+import RecordsOverview from './RecordsOverview';
 import { ExpiryTable, rankShortages, ShortageTable, TransferTable } from './SupplyTables';
 import { FacilitiesTable, StockTable } from '../../shared/supply';
 import { Feed, useAlertFeed } from './Feed';
@@ -62,6 +63,11 @@ export default function Operations({ page, user, dashboard }) {
   const qualityNote = excluded > 0 && <div className="notice" role="status">
     {excluded} series excluded. Shortage totals may be incomplete. <a href="#forecasts">Check reports</a>
   </div>;
+  if (page === 'dashboard' && records) {
+    return <ResourceState resource={dashboard}>
+      <RecordsOverview data={data} user={user} dashboard={dashboard} />
+    </ResourceState>;
+  }
   if (page === 'dashboard' && user.role === 'bloodbank') {
     const bank = data?.blood_banks.find(item => item.id === user.blood_bank_id);
     const outgoing = bank ? data.redistribution_recs.filter(row => row.from_bank_id === bank.id)

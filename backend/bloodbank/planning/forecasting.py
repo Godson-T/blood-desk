@@ -189,7 +189,7 @@ def forecast_monitoring(db, *, component, blood_bank_id=None, group=None, now=No
     Only complete site/group series with all 14 actuals are scored. This
     measures held-out usage, not unmet requests or historical saved decisions.
     """
-    now = now or datetime.now()
+    now = now or db.info.get("clock") or datetime.now()
     cutoff = now - timedelta(days=HORIZON + 1)
     origin = cutoff.date()
     start = origin + timedelta(days=1)

@@ -1,6 +1,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { groupDepartures } from './Overview';
+import RecordsOverview from './RecordsOverview';
+import Transfers from './Transfers';
+import { SimulationControls, SimulationResults } from './SimulationResults';
 import { compareGroups, FacilityChart } from './NetworkCharts';
 import DemandChart from './DemandChart';
 import { ShortageTable } from './SupplyTables';
@@ -19,6 +22,76 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   delete global.IS_REACT_ACT_ENVIRONMENT;
+});
+
+test('only administrators see the shared demo reset', () => {
+  act(() => root.render(<SimulationControls admin={false} ready pending={1} />));
+  expect(host.textContent).not.toContain('Reset Demo');
+  act(() => root.render(<SimulationControls admin ready pending={2} />));
+  expect(host.querySelector('button').textContent).toContain('Reset Demo');
+  expect(host.querySelector('dialog').textContent).toContain('2 transfers in progress');
+});
+
+test('transfer results distinguish a partial receipt from courier capacity', () => {
+  const before = { sender: 22, receiver: 0, shortage: 10, booked: 0, capacity: 10,
+    sender_expiring: 22, receiver_expiring: 0 };
+  const after = { ...before, sender: 12, receiver: 8, shortage: 2, booked: 10,
+    sender_expiring: 12, receiver_expiring: 8 };
+  act(() => root.render(<SimulationResults row={{ id: 1, quantity: 10, reason: 'short_delivery',
+    blood_group: 'O+', component: 'Platelet Concentrates', from_bank_name: 'A', to_bank_name: 'B',
+    latest_arrival_at: '2024-11-02T12:00:00', batches: [{ accepted: 8 }], comparison: { before, after } }} />));
+  expect(host.textContent).toContain('8 units accepted of 10 sent');
+  expect(host.textContent).toContain('2 units unaccepted');
+  expect(host.textContent).toContain('10 / 10 (100%)');
+  expect(host.querySelector('tbody tr:nth-child(3) td:last-child').textContent).toBe('2');
+});
+
+test('records show reported external issues without creating a route or inventing zero activity', () => {
+  const review = { reasons: ['No dated courier capacity'], external_issues: { months: [
+    { month: '2024-01-01', observed: 5, predicted: 7.5 },
+    { month: '2024-02-01', observed: 0, predicted: 1 },
+  ] } };
+  const summary = { source: 'records', sources: { issues: 'https://example.org/report' }, redistribution_review: review };
+  const render = () => act(() => root.render(<Transfers data={{ summary }} />));
+  render();
+  expect(host.textContent).toContain('5 units issued in 2024');
+  expect(host.textContent).toContain('8.5 forecast');
+  expect(host.querySelectorAll('tbody tr')).toHaveLength(2);
+  expect(host.querySelector('tbody tr td:last-child').textContent).toBe('-2.5');
+  expect(host.querySelector('tbody tr:last-child strong').textContent).toBe('0');
+  expect(host.textContent).not.toMatch(/Reserve stock|Active transfers/);
+  review.external_issues = null;
+  render();
+  expect(host.querySelector('table')).toBeNull();
+  expect(host.textContent).toContain('no published monthly breakdown');
+  expect(host.textContent).not.toContain('0 units issued');
+});
+
+test('the historical overview compares monthly issues and preserves zero stock', () => {
+  const data = {
+    summary: { generated_at: '2025-06-30', snapshot_at: '2025-06-30T12:00:00+05:30', total_inventory_units: 0 },
+    blood_banks: [],
+    inventory_by_group: [{ component: 'Platelet Concentrates', blood_group: 'O+', total_quantity: 0 }],
+    forecasts: [
+      { component: 'Platelet Concentrates', forecast_date: '2024-10-01', frequency: 'month', observed_units: 336, predicted_demand: 153 },
+      { component: 'Platelet Concentrates', forecast_date: '2024-11-01', frequency: 'month', observed_units: 8, predicted_demand: 6.5 },
+    ],
+  };
+  const render = () => act(() => root.render(<RecordsOverview data={data} dashboard={{}} user={{role: 'admin'}} />));
+  render();
+  expect(host.querySelector('.metrics').textContent).toContain('0 Platelet Concentrates');
+  expect(host.querySelector('.plot-legend').textContent).toContain('Forecast 159.5');
+  act(() => host.querySelector('.group-plot button').click());
+  expect(host.querySelector('.plot-legend').textContent).toContain('Issued 336');
+  expect(host.querySelector('.plot-legend').textContent).toContain('Forecast 153');
+  expect(host.textContent).not.toMatch(/shortfall|No forecast|No eligible transfers/i);
+  data.forecasts = [];
+  render();
+  expect(host.querySelector('.monthly-issues')).toBeNull();
+  expect(host.querySelector('.coverage-number').textContent).toContain('0 units');
+  data.inventory_by_group = [];
+  render();
+  expect(host.querySelector('.coverage-number')).toBeNull();
 });
 
 test('a flat forecast keeps a valid scale and preserves the selected day across views', () => {

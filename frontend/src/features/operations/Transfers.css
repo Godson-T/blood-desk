@@ -1,3 +1,16 @@
+.simulation-guide, .simulation-outcome, .transfer-actions {
+  display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center;
+}
+.simulation-guide, .simulation-outcome { padding: 16px 20px; background: var(--brand-soft); color: var(--ink); }
+.simulation-guide { border-radius: var(--radius); }
+.simulation-guide > div { flex: 1 1 32rem; min-width: 0; }
+.simulation-guide p, .simulation-guide details { margin-top: 6px; line-height: 1.5; font-size: .94rem; }
+.simulation-guide summary { cursor: pointer; color: var(--brand); font-weight: 600; }
+.simulation-guide dialog p { margin-block: 16px; }
+.simulation-outcome strong { color: var(--brand); }
+.transfer-actions .inline-link { background: none; border: 0; padding: 0; }
+.simulation-link { display: grid; gap: 8px; padding-block: 12px; border-block: 1px solid var(--border); }
+.simulation-link p { font-size: .92rem; overflow-wrap: anywhere; }
 .transfer-review {
   color: var(--ink);
   background: var(--surface);

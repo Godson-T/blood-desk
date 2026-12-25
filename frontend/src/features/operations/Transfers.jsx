@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import api from '../../shared/api';
+import api, { simulation } from '../../shared/api';
+import { SimulationControls, SimulationResults } from './SimulationResults';
 import { useResource } from '../../shared/useResource';
 import { BloodGroup, DataTable, Empty, Notice, Panel, ResourceState, Tag } from '../../shared/ui';
 import { BLOOD_GROUPS, COMPONENTS, count, dateLabel, errorMessage, unitLabel, updateLabel } from '../../shared/format';
@@ -27,6 +28,7 @@ const runKey = row => JSON.stringify([row.courier_code, row.departure_at]);
 const key = row => row.id || JSON.stringify([runKey(row), row.blood_group, row.component]);
 const qty = row => row.quantity ?? row.recommended_quantity;
 const product = row => <><BloodGroup>{row.blood_group}</BloodGroup> {row.component}</>;
+const featured = row => simulation && row.courier_code === 'R12' && row.blood_group === 'O+' && row.component === 'Platelet Concentrates';
 
 function options(row, bank) {
   if (!bank || (bank !== row.from_bank_id && bank !== row.to_bank_id)) return [];
@@ -146,7 +148,81 @@ function Review({ row, bank, transfers, onClose, onSaved }) {
   </dialog>;
 }
 
-export default function Transfers({ data, user, onRefresh }) {
+function SimulationLink() {
+  const [state, setState] = useState('idle');
+  if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) return null;
+  async function openDemo() {
+    setState('checking');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch('http://127.0.0.1:8001/api/workspace', {
+        signal: controller.signal, credentials: 'omit', redirect: 'error', cache: 'no-store',
+      });
+      if (response.ok && (await response.json()).mode === 'demo') {
+        window.location.assign('http://127.0.0.1:8001/#redist');
+        return;
+      }
+    } catch {
+      // The optional simulator runs independently of the records workspace.
+    } finally {
+      clearTimeout(timer);
+    }
+    setState('offline');
+  }
+  return <div className="simulation-link">
+    <button className="button button-primary" disabled={state === 'checking'} onClick={openDemo}>
+      {state === 'checking' ? 'Checking simulation…' : 'Open transfer simulation'}
+    </button>
+    <p>Practice reservations, approvals, dispatch and receipt with separate synthetic data.</p>
+    {state === 'offline' && <p role="status">Start the simulator from the backend folder with <code>python -m tools.transfer_demo</code>. Once it starts, try again.</p>}
+  </div>;
+}
+
+export function RedistributionHistory({ summary }) {
+  const review = summary.redistribution_review;
+  const months = review.external_issues?.months;
+  const study = review.benchmark;
+  const peak = Math.max(1, ...(months || []).map(row => row.observed));
+  const total = key => months.reduce((sum, row) => sum + row[key], 0);
+  return <div className="shortage-overview records-detail">
+    {months?.length > 0 && <Panel title="SMIMER Hospital · Issues to other hospitals"
+      description={count(total('observed')) + ' units issued in 2024 · ' + count(total('predicted')) + ' forecast'}
+      actions={<a href={summary.sources.issues} className="inline-link">Source report</a>}>
+      <DataTable label="Monthly units issued to other hospitals" rows={months} rowKey={row => row.month}
+        columns={[
+          { name: 'Month', render: row => new Date(row.month.slice(0, 7) + '-01T00:00:00').toLocaleString('en', { month: 'long' }) },
+          { name: 'Issued units', numeric: true, render: row => <div className="stock-amount">
+            <span className="stock-bar" aria-hidden="true"><i style={{ width: 100 * row.observed / peak + '%' }} /></span>
+            <strong>{count(row.observed)}</strong>
+          </div> },
+          { name: 'Forecast', numeric: true, render: row => count(row.predicted) },
+          { name: 'Issued − forecast', numeric: true, render: row => count(row.observed - row.predicted) },
+        ]} />
+      <p className="panel-footnote">Each forecast averages the same month in 2022 and 2023. Differences measure forecast error, not unmet requests.</p>
+    </Panel>}
+    <Panel title="Why there are no proposed routes" description="Historical records only">
+      <div className="outside-issues">
+        <p>{months?.length ? 'SMIMER reported monthly totals without naming the receiving hospitals or recording individual shipments.' :
+          'This facility has no published monthly breakdown of units issued to other hospitals.'}</p>
+        <p>The planner needs daily demand and stock by blood group at the same facilities, batch expiry dates and space on a scheduled courier run.</p>
+        <SimulationLink />
+        <details><summary>Check missing records</summary>
+          <ul>{review.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+        </details>
+      </div>
+      {study && <p className="panel-footnote">In a separate <a href={study.source}>Ontario study</a>, courier delays accounted for {study.delay_failures} of {study.failed_shipments} failed shipments ({review.delay_share_of_failures_pct}%).</p>}
+    </Panel>
+  </div>;
+}
+
+export default function Transfers(props) {
+  const { summary } = props.data;
+  if (summary.source === 'records') return <RedistributionHistory summary={summary} />;
+  return <TransferRegister {...props} />;
+}
+
+function TransferRegister({ data, user, onRefresh }) {
   const register = useResource(fetchTransfers, 'Could not load transfers.');
   const [component, setComponent] = useState('');
   const [group, setGroup] = useState('');
@@ -154,6 +230,7 @@ export default function Transfers({ data, user, onRefresh }) {
   const [view, setView] = useState('proposed');
   const [selection, setSelection] = useState(null);
   const [message, setMessage] = useState('');
+  const [resultId, setResultId] = useState(null);
   const bank = user.role === 'bloodbank' && !data.summary?.read_only ? user.blood_bank_id : null;
   const names = new Map(data.blood_banks.map(item => [item.id, item.name]));
   const transfers = (register.data || []).map(row => ({
@@ -162,24 +239,29 @@ export default function Transfers({ data, user, onRefresh }) {
   const filter = row => (!component || row.component === component) && (!group || row.blood_group === group) && (!destination || String(row.to_bank_id) === destination);
   const pools = {
     proposed: data.redistribution_recs.filter(filter).sort((a, b) =>
-      Number(b.from_bank_id === bank) - Number(a.from_bank_id === bank) || a.departure_at.localeCompare(b.departure_at)),
+      Number(b.from_bank_id === bank) - Number(a.from_bank_id === bank) ||
+      Number(Boolean(featured(b))) - Number(Boolean(featured(a))) || a.departure_at.localeCompare(b.departure_at)),
     active: transfers.filter(row => active(row) && filter(row)),
     history: transfers.filter(row => !active(row) && filter(row)),
   };
   const rows = pools[view];
+  const completed = rows.filter(row => row.comparison?.after);
+  const result = completed.find(row => row.id === resultId) || completed[0];
   const proposed = view === 'proposed';
-  const review = data.summary?.redistribution_review;
-  const study = review?.benchmark;
-  const outside = review?.external_issues?.months;
-  const outsideTotal = key => outside.reduce((total, row) => total + row[key], 0);
   const refresh = () => { register.reload(); onRefresh(); };
   const saved = row => {
     setSelection(null);
+    setResultId(row.id);
     setMessage('Transfer #' + row.id + ' · ' + labels[row.status]);
     setView(active(row) ? 'active' : 'history');
     refresh();
   };
   return <>
+    {simulation && <SimulationControls admin={user.role === 'admin'} pending={transfers.filter(active).length}
+      ready={Boolean(register.data) && !register.loading && !register.error} />}
+    {!data.summary.read_only && <Notice>{bank
+      ? 'For outgoing routes, select Review to reserve stock. Check Active transfers for approvals, dispatch and receipt.'
+      : 'Administrators can inspect routes. Sign in as the sending blood bank to reserve stock.'}</Notice>}
     <div className="tabs" role="group" aria-label="Transfer list">
       {Object.entries({ proposed: 'Proposed routes', active: 'Active transfers', history: 'History' }).map(([id, title]) =>
         <button key={id} aria-pressed={view === id} onClick={() => { setView(id); setMessage(''); }}>
@@ -187,8 +269,9 @@ export default function Transfers({ data, user, onRefresh }) {
         </button>)}
     </div>
     {message && <Notice>{message}</Notice>}
+    {result && <SimulationResults row={result} />}
     <Panel title={proposed ? 'Proposed routes' : view === 'active' ? 'Active transfers' : 'Transfer history'}
-      description={review ? 'Historical records only · No dispatches authorized' : unitLabel(rows.reduce((sum, row) => sum + qty(row), 0)) + ' · ' + new Set(rows.map(runKey)).size + ' departures'}
+      description={unitLabel(rows.reduce((sum, row) => sum + qty(row), 0)) + ' · ' + new Set(rows.map(runKey)).size + ' departures'}
       actions={<div className="filter-row">
         <label className="field field-compact"><span>Destination</span>
           <select value={destination} onChange={event => setDestination(event.target.value)}>
@@ -209,10 +292,11 @@ export default function Transfers({ data, user, onRefresh }) {
         <button className="button" disabled={register.loading} onClick={refresh}>Refresh</button>
       </div>}>
       <ResourceState resource={register}>
-        {!rows.length ? <Empty title={group || component || destination ? 'No matches for these filters' : review ? 'No verified route records' : proposed ?
-          'No eligible transfers' : 'No transfers here'}>{review ? review.reasons.join(' · ') : proposed && 'A route must reach the receiving bank by the demand deadline and before expiry.'}</Empty> :
+        {!rows.length ? <Empty title={group || component || destination ? 'No matches for these filters' : proposed ?
+          'No eligible transfers' : 'No transfers here'}>{proposed && 'A route must reach the receiving bank by the demand deadline and before expiry.'}</Empty> :
           <DataTable label={proposed ? 'Proposed transfers' : 'Transfer register'} rows={rows} rowKey={key} columns={[
-            { name: 'Route', render: row => <div className="name-cell"><strong>{row.from_bank_name}</strong><p>→ {row.to_bank_name}</p></div> },
+            { name: 'Route', render: row => <div className="name-cell"><strong>{row.from_bank_name}</strong><p>→ {row.to_bank_name}</p>
+              {process.env.REACT_APP_TRANSFER_SIMULATION === 'true' && <small>bank{row.from_bank_id} → bank{row.to_bank_id}</small>}</div> },
             { name: 'Product', render: product },
             { name: 'Units', numeric: true, render: row => <strong>{qty(row)}</strong> },
             { name: 'Courier run', render: row => <div><strong>{row.courier_code}</strong><p>Departs {updateLabel(row.departure_at)}</p>
@@ -221,16 +305,17 @@ export default function Transfers({ data, user, onRefresh }) {
               { name: 'Status', render: row => <div>#{row.id} <Tag tone={row.status === 'discrepancy' ? 'danger' :
                 active(row) ? 'warning' : 'neutral'}>{labels[row.status]}</Tag>
                 {row.reason === 'delay' && <p>Delayed</p>}</div> },
-            { name: 'Details', render: row => <button type="button" className="button"
-              onClick={() => setSelection(row)}>{options(row, bank).length ? 'Review' : 'View'}</button> },
+            { name: 'Details', render: row => <div className="transfer-actions">
+              <button type="button" className="button"
+                onClick={() => setSelection(row)}>{options(row, bank).length ? 'Review' : 'View'}</button>
+              {row.comparison?.after && <button className="inline-link" onClick={() => {
+                setResultId(row.id);
+                document.querySelector('.simulation-impact')?.scrollIntoView({block: 'center'});
+              }}>Results</button>}
+            </div> },
           ]}/>}
       </ResourceState>
-      <div className="panel-footnote">{review ? <>
-        {outside && <>SMIMER reported {count(outsideTotal('observed'))} units issued to other hospitals in 2024.
-          The historical forecast was {count(outsideTotal('predicted'))} units. These figures do not identify routes. </>}
-        In a separate Ontario study, courier delays accounted for {study.delay_failures} of {study.failed_shipments} failed shipments
-        ({review.delay_share_of_failures_pct}%). <a href={study.source}>Study details</a>
-      </> : 'Sending staff reserve and dispatch. Receiving staff approve and record delivery. Times use the facility clock.'}</div>
+      <div className="panel-footnote">Sending staff reserve and dispatch. Receiving staff approve and record delivery. Times use the facility clock.</div>
     </Panel>
     {selection && <Review row={selection} transfers={transfers} bank={bank} onClose={() => setSelection(null)} onSaved={saved}/>}
   </>;

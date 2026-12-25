@@ -79,11 +79,27 @@
   .plot-legend { padding-inline: 14px; gap: 5px 12px; font-size: .8rem; }
   .supply-chart .plot-legend { min-height: 40px; align-content: start; }
 }
+.simulation-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .84rem; color: var(--muted); }
+.simulation-clock strong { padding: 3px 8px; border-radius: var(--radius-control); background: var(--brand-soft); color: var(--brand); }
 .scope-note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: var(--brand-soft); color: var(--brand); border-radius: var(--radius-control); font-size: .88rem; }
 .shortage-overview { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(312px,1fr); gap: 22px; }
 .shortage-overview :is(th,td):not(:first-child) { padding-inline: 7px; }
 .shortage-overview td:last-child { padding-inline-end: 14px; }
 .shortage-overview .name-cell small { margin-top: 3px; }
+.records-summary.single-site .coverage-brief,
+.records-detail > :only-child { grid-column: 1/-1; }
+.records-summary .monthly-issues { border: 0; background: transparent; box-shadow: none; min-width: 0; }
+.monthly-issues .panel-heading { border: 0; flex-wrap: wrap; padding-bottom: 10px; }
+.monthly-issues .plot-legend { font-size: .9rem; min-height: 22px; }
+.monthly-issues .plot-legend strong { color: var(--ink); }
+.monthly-issues .group-plot { height: 132px; margin-block: 19px 40px; }
+.monthly-footer { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--muted); padding: 0 21px 14px; font-size: .85rem; }
+.outside-issues { padding: 20px; display: grid; gap: 14px; line-height: 1.5; color: var(--muted); }
+.outside-issues strong { font-size: 1.45rem; color: var(--brand); }
+@media (max-width: 540px) {
+  .monthly-issues .group-plot b span { display: none; }
+  .monthly-issues .plot-legend { gap: 4px 10px; padding-inline: 12px; font-size: .8rem; }
+}
 .transfer-preview { display: flex; flex-direction: column; }
 .route-time { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--muted); font-size: .86rem; }
 .route-time b { margin-left: auto; font-size: .88rem; color: var(--coverage); }

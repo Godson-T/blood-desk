@@ -84,10 +84,15 @@ def available_runs(db, runs):
     return free
 
 
-def inbound_commitments(db, now=None):
+def inbound_commitments(db, now=None, *, received_only=False):
     now = now or datetime.now()
     incoming = defaultdict(list)
-    rows = db.query(Transfer).options(selectinload(Transfer.batches)).filter(Transfer.status.in_(ACTIVE)).all()
+    statuses = () if received_only else ACTIVE
+    if "run" in db.info:
+        # Simulated receipts arrive after the fixed planning time. They are not yet
+        # on hand at that instant, but can satisfy demand on or after arrival.
+        statuses += ("received", "discrepancy", "reconciled")
+    rows = db.query(Transfer).options(selectinload(Transfer.batches)).filter(Transfer.status.in_(statuses)).all()
     capacity = {}
     if any(row.status in HELD for row in rows):
         capacity = {run[:5]: run[5] for run in scheduled_runs(now.date(), now=now)}
@@ -102,9 +107,10 @@ def inbound_commitments(db, now=None):
         if not now <= row.arrival_at <= row.latest_arrival_at:
             continue
         for batch in row.batches:
-            if batch.expiry_date > row.arrival_at.date():
+            quantity = batch.quantity if row.status in ACTIVE else batch.accepted
+            if quantity and batch.expiry_date > row.arrival_at.date():
                 incoming[row.to_bank_id, row.blood_group, row.component].append(
-                    (row.arrival_at, batch.expiry_date, batch.quantity))
+                    (row.arrival_at, batch.expiry_date, quantity))
     return incoming
 
 
@@ -139,8 +145,9 @@ def _bank(user):
 def _write(db):
     # Acquire the SQLite writer lock before re-reading the plan or any inventory.
     try:
-        db.rollback()
-        db.execute(text("BEGIN IMMEDIATE"))
+        if "run" not in db.info:
+            db.rollback()
+            db.execute(text("BEGIN IMMEDIATE"))
         yield
         db.commit()
     except Exception:
@@ -169,7 +176,14 @@ def list_transfers(user: User = Depends(reader), db: Session = Depends(get_db)):
     if user.role != "admin":
         bank = _bank(user)
         query = query.filter(or_(Transfer.from_bank_id == bank, Transfer.to_bank_id == bank))
-    return [_details(row) for row in query.order_by(Transfer.id.desc())]
+    results = [_details(row) for row in query.order_by(Transfer.id.desc())]
+    if "run" in db.info:
+        from ..simulation import Comparison
+        snapshots = {item.transfer_id: item for item in db.query(Comparison)}
+        for item in results:
+            comparison = snapshots[item["id"]]
+            item["comparison"] = dict(before=comparison.before, after=comparison.after)
+    return results
 
 
 @router.post("", status_code=201)
@@ -182,7 +196,7 @@ def reserve(proposal: RedistributionRecommendation, user: User = Depends(staff),
         if not any(RedistributionRecommendation.model_validate(rec) == proposal
                    for rec in current_recommendations(db)):
             raise HTTPException(409, "The proposal changed. Refresh and review the latest plan.")
-        now = datetime.now()
+        now = db.info.get("clock") or datetime.now()
         if not now < proposal.departure_at < proposal.arrival_at <= proposal.latest_arrival_at:
             raise HTTPException(409, "The scheduled run is no longer feasible")
         # The plan includes remaining run capacity. Replaying a booked proposal cannot
@@ -191,6 +205,10 @@ def reserve(proposal: RedistributionRecommendation, user: User = Depends(staff),
             "from_bank_id", "to_bank_id", "blood_group", "component", "courier_code", "departure_at",
             "arrival_at", "latest_arrival_at",
         }))
+        if "run" in db.info:
+            from ..simulation import Comparison, snapshot
+            row.created_at = now
+            before = snapshot(db, row)
         stock = db.query(InventoryUnit).filter(
             InventoryUnit.blood_bank_id == row.from_bank_id, InventoryUnit.blood_group == row.blood_group,
             func.coalesce(InventoryUnit.component, "Whole Blood") == row.component,
@@ -214,6 +232,9 @@ def reserve(proposal: RedistributionRecommendation, user: User = Depends(staff),
         if not 0 < sum(b.quantity for b in row.batches) == row.quantity <= proposal.run_capacity:
             raise HTTPException(409, "The proposed quantity is unavailable")
         db.add(row)
+        if "run" in db.info:
+            db.flush()
+            db.add(Comparison(transfer_id=row.id, before=before))
         return _audit(db, user, "reserve", row)
 
 
@@ -267,8 +288,9 @@ def _receive(db, row, update, now):
         complete &= count == batch.quantity
         batch.accepted = count
         if count:
+            acquired = row.arrival_at.date() if "run" in db.info else batch.acquired_date
             lot = InventoryUnit(blood_bank_id=row.to_bank_id, blood_group=row.blood_group, component=row.component,
-                                quantity=count, acquired_date=batch.acquired_date, expiry_date=batch.expiry_date)
+                                quantity=count, acquired_date=acquired, expiry_date=batch.expiry_date)
             db.add(lot)
             db.flush()
             batch.destination_inventory_id = lot.id
@@ -324,7 +346,7 @@ def change(action: Action, update: Update, transfer_id: int = Path(gt=0, le=2**6
                  "cancel": HELD, "reconcile": ("discrepancy",), "delay": ACTIVE, "block": HELD}
         if row.version != update.version or row.status not in valid[action]:
             raise HTTPException(409, "Transfer state changed. Refresh and review it before continuing.")
-        now = datetime.now()
+        now = db.info.get("clock") or datetime.now()
         if action in ("block", "delay"):
             _disrupt(db, user, row, action, update, now)
             return _details(row)
@@ -334,17 +356,22 @@ def change(action: Action, update: Update, transfer_id: int = Path(gt=0, le=2**6
             if action == "approve":
                 row.status, row.approved_at = "approved", now
             else:
-                row.status, row.dispatched_at = "dispatched", now
+                row.status = "dispatched"
+                row.dispatched_at = row.departure_at if "run" in db.info else now
         elif action == "cancel":
             if update.reason not in ("declined", "stock_issue", "no_longer_needed", "courier_unavailable"):
                 raise HTTPException(422, "Choose a cancellation reason")
             _held_stock(db, row, action, now)
             row.status, row.closed_at, row.reason = "cancelled", now, update.reason
         elif action == "receive":
-            _receive(db, row, update, now)
+            _receive(db, row, update, row.arrival_at if "run" in db.info else now)
+            if "run" in db.info:
+                from ..simulation import Comparison, snapshot
+                db.flush()
+                db.get(Comparison, row.id).after = snapshot(db, row)
         elif action == "reconcile":
             if update.reason not in ("loss_confirmed", "rejection_confirmed"):
                 raise HTTPException(422, "Confirm disposition of all unaccepted units")
-            row.status, row.closed_at, row.resolution = "reconciled", now, update.reason
+            row.status, row.closed_at, row.resolution = "reconciled", max(now, row.received_at or now), update.reason
         row.version += 1
         return _audit(db, user, action, row)
